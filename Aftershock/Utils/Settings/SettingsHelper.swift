@@ -28,7 +28,14 @@ public class SettingsHelper {
     public static let DEFAULT_CODEPAGE = "auto"
     public static let DEFAULT_REPLACE_N = "yes"
     public static let DEFAULT_FONT_SIZE = 14
+    public static let DEFAULT_APPEARANCE_MODE = "system"
     public static let DEFAULT_MAX_MESSAGES = 300
+
+    public static let SUPPORTED_APPEARANCE_MODES: [(value: String, title: String)] = [
+        ("system", "System Default"),
+        ("light", "Light"),
+        ("dark", "Dark")
+    ]
 
     public static let SUPPORTED_CODEPAGES: [(value: String, title: String)] = [
         ("auto", "Device settings"),
@@ -93,6 +100,7 @@ public class SettingsHelper {
         static let signature = "signature"
         static let fontSize = "msgFontSize"
         static let useFixedWidthFont = "useFixedWidthFont"
+        static let appearanceMode = "appearanceMode"
         static let maxMsgNumber = "maxMessagesNumber"
     }
 
@@ -122,6 +130,7 @@ public class SettingsHelper {
         var signature: String
         var fontSize: Int
         var useFixedWidthFont: Bool
+        var appearanceMode: String
         var maxMsgNumber: String
 
         public static func defaults() -> RawSettings {
@@ -150,6 +159,7 @@ public class SettingsHelper {
                 signature: "",
                 fontSize: DEFAULT_FONT_SIZE,
                 useFixedWidthFont: false,
+                appearanceMode: DEFAULT_APPEARANCE_MODE,
                 maxMsgNumber: String(DEFAULT_MAX_MESSAGES)
             )
         }
@@ -239,6 +249,7 @@ public class SettingsHelper {
             signature: defaults.string(forKey: Keys.signature) ?? "",
             fontSize: fontSizeVal,
             useFixedWidthFont: readBool(from: defaults, forKey: Keys.useFixedWidthFont, defaultValue: false),
+            appearanceMode: defaults.string(forKey: Keys.appearanceMode) ?? DEFAULT_APPEARANCE_MODE,
             maxMsgNumber: maxMsgStr
         )
     }
@@ -367,6 +378,12 @@ public class SettingsHelper {
         settings.signature = raw.signature
         settings.fontSize = raw.fontSize > 0 ? raw.fontSize : DEFAULT_FONT_SIZE
         settings.useFixedWidthFont = raw.useFixedWidthFont
+        let normalizedAppearance = raw.appearanceMode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if normalizedAppearance == "light" || normalizedAppearance == "dark" || normalizedAppearance == "system" {
+            settings.appearanceMode = normalizedAppearance
+        } else {
+            settings.appearanceMode = DEFAULT_APPEARANCE_MODE
+        }
 
         let txtMaxMsg = raw.maxMsgNumber.trimmingCharacters(in: .whitespacesAndNewlines)
         if txtMaxMsg.isEmpty {
@@ -389,6 +406,39 @@ public class SettingsHelper {
             GlobalSettings.instance.settings = validated
         }
         return validated
+    }
+
+    /// Persists appearance preferences immediately so Dark Mode and font size changes take effect right away,
+    /// even if FidoNet node settings are not yet completely configured.
+    public static func persistAppearancePreferences(
+        fontSize: Int,
+        useFixedWidthFont: Bool,
+        appearanceMode: String,
+        to defaults: UserDefaults = .standard
+    ) {
+        let validSize = fontSize > 0 ? fontSize : DEFAULT_FONT_SIZE
+        let normalizedAppearance = appearanceMode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let finalAppearance = (normalizedAppearance == "light" || normalizedAppearance == "dark" || normalizedAppearance == "system")
+            ? normalizedAppearance
+            : DEFAULT_APPEARANCE_MODE
+
+        defaults.set(String(validSize), forKey: Keys.fontSize)
+        defaults.set(useFixedWidthFont, forKey: Keys.useFixedWidthFont)
+        defaults.set(finalAppearance, forKey: Keys.appearanceMode)
+        defaults.synchronize()
+
+        if defaults === UserDefaults.standard {
+            if let current = GlobalSettings.instance.settings {
+                current.fontSize = validSize
+                current.useFixedWidthFont = useFixedWidthFont
+                current.appearanceMode = finalAppearance
+                GlobalSettings.instance.settings = current
+            } else {
+                DispatchQueue.main.async {
+                    NotificationCenter.default.post(name: GlobalSettings.settingsChangedNotification, object: nil)
+                }
+            }
+        }
     }
 
     /// Persists raw values directly to UserDefaults (compatible with Settings.bundle keys).
@@ -424,6 +474,13 @@ public class SettingsHelper {
         defaults.set(raw.signature, forKey: Keys.signature)
         defaults.set(String(raw.fontSize), forKey: Keys.fontSize)
         defaults.set(raw.useFixedWidthFont, forKey: Keys.useFixedWidthFont)
+        let normalizedAppearance = raw.appearanceMode.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        defaults.set(
+            (normalizedAppearance == "light" || normalizedAppearance == "dark" || normalizedAppearance == "system")
+                ? normalizedAppearance
+                : DEFAULT_APPEARANCE_MODE,
+            forKey: Keys.appearanceMode
+        )
         let maxMsg = raw.maxMsgNumber.trimmingCharacters(in: .whitespacesAndNewlines)
         defaults.set(maxMsg.isEmpty ? String(DEFAULT_MAX_MESSAGES) : maxMsg, forKey: Keys.maxMsgNumber)
         defaults.synchronize()

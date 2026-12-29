@@ -46,12 +46,41 @@ final class MessageDetailViewController: UIViewController, UIPageViewControllerD
         setupActionBar()
         setupPageViewController()
         markCurrentMessageRead()
+
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(settingsChanged),
+            name: GlobalSettings.settingsChangedNotification,
+            object: nil
+        )
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    // MARK: - Helpers
+
+    private func displayTitle(for areaTag: String) -> String {
+        let upper = areaTag.uppercased()
+        if upper == MailStorage.netmailTag {
+            return NSLocalizedString("Netmail", comment: "")
+        }
+        if upper == MailStorage.sentNetmailTag {
+            return NSLocalizedString("Sent Netmail", comment: "")
+        }
+        return areaTag
+    }
+
+    private func isNetmailFolder(_ areaTag: String) -> Bool {
+        let upper = areaTag.uppercased()
+        return upper == MailStorage.netmailTag || upper == MailStorage.sentNetmailTag
     }
 
     // MARK: - Setup
 
     private func setupActionBar() {
-        let areaTitle = messages.isEmpty ? "AfterShock" : currentMessage.areaTag
+        let areaTitle = messages.isEmpty ? "AfterShock" : displayTitle(for: currentMessage.areaTag)
         actionBarHeader = AfterShockTheme.configureActionBar(for: self, title: areaTitle, showBack: true)
 
         let overflowItem = UIBarButtonItem(
@@ -143,12 +172,18 @@ final class MessageDetailViewController: UIViewController, UIPageViewControllerD
             MailStorage.shared.markMessageRead(id: msg.id, inArea: msg.areaTag)
             messages[currentIndex].isRead = true
         }
-        actionBarHeader?.updateTitle(msg.areaTag)
+        actionBarHeader?.updateTitle(displayTitle(for: msg.areaTag))
     }
 
     private func refreshCurrentPage() {
         if let page = makePage(at: currentIndex) {
             pageViewController.setViewControllers([page], direction: .forward, animated: false, completion: nil)
+        }
+    }
+
+    @objc private func settingsChanged() {
+        DispatchQueue.main.async { [weak self] in
+            self?.refreshCurrentPage()
         }
     }
 
@@ -188,7 +223,8 @@ final class MessageDetailViewController: UIViewController, UIPageViewControllerD
 
     @objc private func replyTapped() {
         guard !messages.isEmpty else { return }
-        openReply(inArea: currentMessage.areaTag)
+        let targetArea = isNetmailFolder(currentMessage.areaTag) ? MailStorage.netmailTag : currentMessage.areaTag
+        openReply(inArea: targetArea)
     }
 
     @objc private func forwardMenuTapped() {
@@ -207,7 +243,7 @@ final class MessageDetailViewController: UIViewController, UIPageViewControllerD
                 self?.openForward()
             }
         ))
-        if msg.areaTag != MailStorage.netmailTag {
+        if !isNetmailFolder(msg.areaTag) {
             sheet.addAction(UIAlertAction(
                 title: NSLocalizedString("Reply Privately via Netmail", comment: ""),
                 style: .default,
@@ -235,14 +271,19 @@ final class MessageDetailViewController: UIViewController, UIPageViewControllerD
     @objc private func shareTapped() {
         guard !messages.isEmpty else { return }
         let msg = currentMessage
+        let isNetmail = isNetmailFolder(msg.areaTag)
+        let cleanFrom = isNetmail ? PacketProcessor.stripParenthesizedNumbers(from: msg.fromName) : msg.fromName
+        let cleanTo = isNetmail ? PacketProcessor.stripParenthesizedNumbers(from: msg.toName) : msg.toName
+        let cleanSubj = isNetmail ? PacketProcessor.stripParenthesizedNumbers(from: msg.subject) : msg.subject
+        let cleanBody = (isNetmail && !msg.isOutbound) ? PacketProcessor.stripParenthesizedNumbersInBody(msg.body) : msg.body
         let exportText = """
-        Area : \(msg.areaTag)
-        From : \(msg.fromName), \(msg.fromAddress)
-        To   : \(msg.toName)
+        Area : \(displayTitle(for: msg.areaTag))
+        From : \(cleanFrom), \(msg.fromAddress)
+        To   : \(cleanTo)
         Date : \(msg.dateString)
-        Subj : \(msg.subject)
+        Subj : \(cleanSubj)
 
-        \(msg.body)
+        \(cleanBody)
         """
         let activity = UIActivityViewController(activityItems: [exportText], applicationActivities: nil)
         if let popover = activity.popoverPresentationController,
@@ -295,9 +336,12 @@ final class MessageDetailViewController: UIViewController, UIPageViewControllerD
 
     private func saveSenderToAddressBook() {
         let msg = currentMessage
+        let cleanFrom = isNetmailFolder(msg.areaTag)
+            ? PacketProcessor.stripParenthesizedNumbers(from: msg.fromName)
+            : msg.fromName
         let editor = AddressBookEntryEditorViewController(
             entry: nil,
-            prefillName: msg.fromName,
+            prefillName: cleanFrom,
             prefillAddress: msg.fromAddress
         ) { [weak self] saved in
             let alert = UIAlertController(
@@ -339,6 +383,11 @@ private final class MessageReaderPageViewController: UIViewController {
 
     private let textView = UITextView()
 
+    private var isNetmailFolder: Bool {
+        let upper = message.areaTag.uppercased()
+        return upper == MailStorage.netmailTag || upper == MailStorage.sentNetmailTag
+    }
+
     init(message: StoredMessage, index: Int, totalCount: Int, showKludges: Bool) {
         self.message = message
         self.pageIndex = index
@@ -358,42 +407,86 @@ private final class MessageReaderPageViewController: UIViewController {
         renderBody()
     }
 
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if #available(iOS 13.0, *) {
+            if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+                renderBody()
+            }
+        }
+    }
+
     private func setupLayout() {
+        let fontSize = AfterShockTheme.configuredFontSize
+        let headerFont = AfterShockTheme.messageFont(size: fontSize)
+
+        let fromLabelTitle = NSLocalizedString("From", comment: "")
+        let toLabelTitle = NSLocalizedString("To", comment: "")
+        let subjLabelTitle = NSLocalizedString("Subj", comment: "")
+        let attrLabelTitle = NSLocalizedString("Attr", comment: "")
+
+        let labelTitles = [fromLabelTitle, toLabelTitle, subjLabelTitle, attrLabelTitle]
+        let maxLabelWidth = labelTitles
+            .map { ($0 as NSString).size(withAttributes: [.font: headerFont]).width }
+            .max() ?? 40.0
+        let fieldLabelWidth = max(40.0, ceil(maxLabelWidth) + 2.0)
+
         let headerStack = UIStackView()
         headerStack.axis = .vertical
         headerStack.spacing = 2
         headerStack.translatesAutoresizingMaskIntoConstraints = false
 
         let dateFormatted = AfterShockTheme.formatHeaderDate(message.date)
-        let fromText = message.fromAddress.isEmpty ? message.fromName : "\(message.fromName), \(message.fromAddress)"
+        let cleanFromName = isNetmailFolder
+            ? PacketProcessor.stripParenthesizedNumbers(from: message.fromName)
+            : message.fromName
+        let cleanToName = isNetmailFolder
+            ? PacketProcessor.stripParenthesizedNumbers(from: message.toName)
+            : message.toName
+        let cleanSubject = isNetmailFolder
+            ? PacketProcessor.stripParenthesizedNumbers(from: message.subject)
+            : message.subject
+
+        let fromText = message.fromAddress.isEmpty ? cleanFromName : "\(cleanFromName), \(message.fromAddress)"
         let toText: String
-        if message.areaTag == MailStorage.netmailTag && !message.toAddress.isEmpty {
-            toText = "\(message.toName), \(message.toAddress)"
+        if isNetmailFolder && !message.toAddress.isEmpty {
+            toText = "\(cleanToName), \(message.toAddress)"
         } else {
-            toText = message.toName
+            toText = cleanToName
         }
         let attrText = AfterShockTheme.formatAttributes(message.attributesRaw)
 
         headerStack.addArrangedSubview(makeHeaderRow(
-            label: NSLocalizedString("From", comment: ""),
+            label: fromLabelTitle,
             value: fromText,
-            trailingDate: dateFormatted
+            trailingDate: dateFormatted,
+            font: headerFont,
+            labelWidth: fieldLabelWidth,
+            allowWrap: fontSize >= 18.0
         ))
         headerStack.addArrangedSubview(makeHeaderRow(
-            label: NSLocalizedString("To", comment: ""),
+            label: toLabelTitle,
             value: toText,
-            trailingDate: nil
+            trailingDate: nil,
+            font: headerFont,
+            labelWidth: fieldLabelWidth,
+            allowWrap: fontSize >= 18.0
         ))
         headerStack.addArrangedSubview(makeHeaderRow(
-            label: NSLocalizedString("Subj", comment: ""),
-            value: message.subject,
+            label: subjLabelTitle,
+            value: cleanSubject,
             trailingDate: nil,
+            font: headerFont,
+            labelWidth: fieldLabelWidth,
             allowWrap: true
         ))
         headerStack.addArrangedSubview(makeHeaderRow(
-            label: NSLocalizedString("Attr", comment: ""),
+            label: attrLabelTitle,
             value: attrText,
-            trailingDate: dateFormatted
+            trailingDate: dateFormatted,
+            font: headerFont,
+            labelWidth: fieldLabelWidth,
+            allowWrap: false
         ))
 
         // Interrupted horizontal divider line: ── 1/9 ───────────────────
@@ -406,7 +499,7 @@ private final class MessageReaderPageViewController: UIViewController {
 
         let counterLabel = UILabel()
         counterLabel.text = "\(pageIndex + 1)/\(max(1, totalCount))"
-        counterLabel.font = UIFont.systemFont(ofSize: 13, weight: .regular)
+        counterLabel.font = UIFont.systemFont(ofSize: max(13.0, fontSize - 1.0), weight: .regular)
         counterLabel.textColor = AfterShockTheme.primaryText
         counterLabel.setContentHuggingPriority(.required, for: .horizontal)
         counterLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -469,20 +562,21 @@ private final class MessageReaderPageViewController: UIViewController {
         label: String,
         value: String,
         trailingDate: String?,
+        font: UIFont,
+        labelWidth: CGFloat,
         allowWrap: Bool = false
     ) -> UIView {
         let row = UIView()
-        let headerFont = UIFont.systemFont(ofSize: 13.5, weight: .regular)
 
         let fieldLabel = UILabel()
         fieldLabel.text = label
-        fieldLabel.font = headerFont
+        fieldLabel.font = font
         fieldLabel.textColor = AfterShockTheme.primaryText
         fieldLabel.translatesAutoresizingMaskIntoConstraints = false
 
         let colonLabel = UILabel()
         colonLabel.text = ":"
-        colonLabel.font = headerFont
+        colonLabel.font = font
         colonLabel.textColor = AfterShockTheme.primaryText
         colonLabel.setContentHuggingPriority(.required, for: .horizontal)
         colonLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -490,10 +584,10 @@ private final class MessageReaderPageViewController: UIViewController {
 
         let valueLabel = UILabel()
         valueLabel.text = value
-        valueLabel.font = headerFont
+        valueLabel.font = font
         valueLabel.textColor = AfterShockTheme.primaryText
-        valueLabel.numberOfLines = allowWrap ? 2 : 1
-        valueLabel.lineBreakMode = .byTruncatingTail
+        valueLabel.numberOfLines = allowWrap ? 0 : 1
+        valueLabel.lineBreakMode = allowWrap ? .byWordWrapping : .byTruncatingTail
         valueLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         valueLabel.translatesAutoresizingMaskIntoConstraints = false
 
@@ -504,7 +598,7 @@ private final class MessageReaderPageViewController: UIViewController {
         var constraints: [NSLayoutConstraint] = [
             fieldLabel.topAnchor.constraint(equalTo: row.topAnchor),
             fieldLabel.leadingAnchor.constraint(equalTo: row.leadingAnchor),
-            fieldLabel.widthAnchor.constraint(equalToConstant: 40),
+            fieldLabel.widthAnchor.constraint(equalToConstant: labelWidth),
 
             colonLabel.topAnchor.constraint(equalTo: row.topAnchor),
             colonLabel.leadingAnchor.constraint(equalTo: fieldLabel.trailingAnchor, constant: 2),
@@ -517,9 +611,11 @@ private final class MessageReaderPageViewController: UIViewController {
         if let dateStr = trailingDate {
             let dateLabel = UILabel()
             dateLabel.text = dateStr
-            dateLabel.font = headerFont
+            dateLabel.font = font
             dateLabel.textColor = AfterShockTheme.primaryText
             dateLabel.textAlignment = .right
+            dateLabel.adjustsFontSizeToFitWidth = true
+            dateLabel.minimumScaleFactor = 0.75
             dateLabel.setContentHuggingPriority(.required, for: .horizontal)
             dateLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
             dateLabel.translatesAutoresizingMaskIntoConstraints = false
@@ -528,6 +624,7 @@ private final class MessageReaderPageViewController: UIViewController {
             constraints.append(contentsOf: [
                 dateLabel.topAnchor.constraint(equalTo: row.topAnchor),
                 dateLabel.trailingAnchor.constraint(equalTo: row.trailingAnchor),
+                dateLabel.bottomAnchor.constraint(lessThanOrEqualTo: row.bottomAnchor),
                 valueLabel.trailingAnchor.constraint(lessThanOrEqualTo: dateLabel.leadingAnchor, constant: -8)
             ])
         } else {
@@ -539,16 +636,7 @@ private final class MessageReaderPageViewController: UIViewController {
     }
 
     private func renderBody() {
-        let settings = GlobalSettings.instance.settings
-        let fontSize = CGFloat(settings?.fontSize ?? SettingsHelper.DEFAULT_FONT_SIZE)
-        let useFixedWidth = settings?.useFixedWidthFont ?? false
-        let bodyFont: UIFont
-        if useFixedWidth {
-            bodyFont = UIFont(name: "Menlo-Regular", size: fontSize) ?? UIFont.systemFont(ofSize: fontSize)
-        } else {
-            bodyFont = UIFont.systemFont(ofSize: fontSize)
-        }
-
+        let bodyFont = AfterShockTheme.messageFont()
         let attributed = NSMutableAttributedString()
 
         if showKludges && !message.kludges.isEmpty {
@@ -562,7 +650,10 @@ private final class MessageReaderPageViewController: UIViewController {
             attributed.append(NSAttributedString(string: "\n", attributes: kludgeAttrs))
         }
 
-        let lines = message.body.components(separatedBy: "\n")
+        let displayBody = (isNetmailFolder && !message.isOutbound)
+            ? PacketProcessor.stripParenthesizedNumbersInBody(message.body)
+            : message.body
+        let lines = displayBody.components(separatedBy: "\n")
         for (idx, line) in lines.enumerated() {
             let suffix = idx == lines.count - 1 ? "" : "\n"
             let color: UIColor

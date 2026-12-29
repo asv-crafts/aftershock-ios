@@ -46,7 +46,11 @@
 "Connection Timeout (sec)" = "Таймаут соединения (сек)";
 
 /* AfterShock Android Layout */
-"Mail" = "Почта";
+"Mail" = "Netmail";
+"Netmail" = "Netmail";
+"Sent" = "Отправленные";
+"Sent Netmail" = "Отправленный Netmail";
+"No sent Netmail messages yet." = "Отправленных писем Netmail пока нет.";
 "Echoes" = "Эхи";
 "Poll uplink" = "Опрос аплинка";
 "More options" = "Дополнительно";
@@ -68,3 +72,7 @@
 "Subj" = "Subj";
 "Attr" = "Attr";
 "Use Fixed-Width Font" = "Шрифт фиксированной ширины";
+"Appearance" = "Оформление";
+"System Default" = "Системное";
+"Light" = "Светлая";
+"Dark" = "Тёмная";

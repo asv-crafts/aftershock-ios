@@ -72,6 +72,7 @@ final class SettingsViewController: UITableViewController {
         case signature
         case fontSize
         case useFixedWidthFont
+        case appearanceMode
         case maxMsgNumber
         case resetDefaults
     }
@@ -119,6 +120,7 @@ final class SettingsViewController: UITableViewController {
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 64
         tableView.register(SettingsTextFieldCell.self, forCellReuseIdentifier: SettingsTextFieldCell.reuseIdentifier)
+        tableView.register(SettingsTextViewCell.self, forCellReuseIdentifier: SettingsTextViewCell.reuseIdentifier)
         tableView.register(SettingsSwitchCell.self, forCellReuseIdentifier: SettingsSwitchCell.reuseIdentifier)
     }
 
@@ -129,10 +131,20 @@ final class SettingsViewController: UITableViewController {
 
     // MARK: - Actions
 
+    private func applyAppearancePreferencesImmediately() {
+        SettingsHelper.persistAppearancePreferences(
+            fontSize: draft.fontSize,
+            useFixedWidthFont: draft.useFixedWidthFont,
+            appearanceMode: draft.appearanceMode
+        )
+        AfterShockTheme.applyAppearance(mode: draft.appearanceMode)
+    }
+
     @objc private func saveTapped() {
         view.endEditing(true)
         do {
             let validated = try SettingsHelper.saveSettings(draft)
+            AfterShockTheme.applyAppearance(mode: validated.appearanceMode)
             let nodeStr = validated.primaryAddress?.string4D ?? "-"
             let bossStr = validated.uplinkFtnAddress.string4D
             Logger.instance.log(message: "Settings saved: Node \(nodeStr) -> Boss \(bossStr) (\(validated.uplinkInetAddress):\(validated.uplinkInetPort))")
@@ -180,6 +192,7 @@ final class SettingsViewController: UITableViewController {
         alert.addAction(UIAlertAction(title: NSLocalizedString("Reset", comment: ""), style: .destructive, handler: { [weak self] _ in
             guard let self = self else { return }
             self.draft = SettingsHelper.RawSettings.defaults()
+            self.applyAppearancePreferencesImmediately()
             self.tableView.reloadData()
         }))
         present(alert, animated: true, completion: nil)
@@ -214,7 +227,7 @@ final class SettingsViewController: UITableViewController {
                 .signature
             ]
         case .appearanceAndStorage:
-            return [.fontSize, .useFixedWidthFont, .maxMsgNumber]
+            return [.appearanceMode, .fontSize, .useFixedWidthFont, .maxMsgNumber]
         case .actions:
             return [.resetDefaults]
         }
@@ -445,6 +458,15 @@ final class SettingsViewController: UITableViewController {
         return Section(rawValue: section)?.footer
     }
 
+    private func isMultilineField(_ field: FieldId) -> Bool {
+        switch field {
+        case .newMessageHeader, .replyHeader, .signature:
+            return true
+        default:
+            return false
+        }
+    }
+
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         guard let sec = Section(rawValue: indexPath.section) else {
             return UITableViewCell()
@@ -452,6 +474,28 @@ final class SettingsViewController: UITableViewController {
         let field = fields(for: sec)[indexPath.row]
 
         if let config = textConfig(for: field) {
+            if isMultilineField(field) {
+                let cell = tableView.dequeueReusableCell(withIdentifier: SettingsTextViewCell.reuseIdentifier, for: indexPath) as! SettingsTextViewCell
+                cell.configure(
+                    title: config.title,
+                    value: value(for: field),
+                    placeholder: config.placeholder,
+                    keyboardType: config.keyboardType,
+                    autocapitalization: config.autocapitalization,
+                    onTextChanged: { [weak self] newText in
+                        self?.setValue(newText, for: field)
+                    },
+                    onHeightChanged: { [weak self] in
+                        guard let tableView = self?.tableView else { return }
+                        UIView.performWithoutAnimation {
+                            tableView.beginUpdates()
+                            tableView.endUpdates()
+                        }
+                    }
+                )
+                return cell
+            }
+
             let cell = tableView.dequeueReusableCell(withIdentifier: SettingsTextFieldCell.reuseIdentifier, for: indexPath) as! SettingsTextFieldCell
             cell.configure(
                 title: config.title,
@@ -496,13 +540,12 @@ final class SettingsViewController: UITableViewController {
             return cell
 
         case .autoPollTimes:
-            let cell = UITableViewCell(style: .value1, reuseIdentifier: "ValueCell")
+            let cell = makeValueCell()
             cell.textLabel?.text = NSLocalizedString("Scheduled Poll Times", comment: "")
             let parsed = (try? ScheduledPollTime.parseList(draft.autoPollTimes)) ?? []
             cell.detailTextLabel?.text = parsed.isEmpty
                 ? NSLocalizedString("None", comment: "")
                 : ScheduledPollTime.formatList(parsed)
-            cell.accessoryType = .disclosureIndicator
             return cell
 
         case .replaceRussianN:
@@ -513,37 +556,60 @@ final class SettingsViewController: UITableViewController {
             return cell
 
         case .codepage:
-            let cell = UITableViewCell(style: .value1, reuseIdentifier: "ValueCell")
+            let cell = makeValueCell()
             cell.textLabel?.text = NSLocalizedString("Codepage", comment: "")
             let match = SettingsHelper.SUPPORTED_CODEPAGES.first { $0.value == draft.codepage }
             cell.detailTextLabel?.text = match.map { NSLocalizedString($0.title, comment: "") } ?? draft.codepage
-            cell.accessoryType = .disclosureIndicator
+            return cell
+
+        case .appearanceMode:
+            let cell = makeValueCell()
+            cell.textLabel?.text = NSLocalizedString("Appearance", comment: "")
+            let match = SettingsHelper.SUPPORTED_APPEARANCE_MODES.first { $0.value == draft.appearanceMode }
+            cell.detailTextLabel?.text = match.map { NSLocalizedString($0.title, comment: "") } ?? NSLocalizedString("System Default", comment: "")
             return cell
 
         case .fontSize:
-            let cell = UITableViewCell(style: .value1, reuseIdentifier: "ValueCell")
+            let cell = makeValueCell()
             cell.textLabel?.text = NSLocalizedString("Message Font Size", comment: "")
             cell.detailTextLabel?.text = "\(draft.fontSize) pt"
-            cell.accessoryType = .disclosureIndicator
             return cell
 
         case .useFixedWidthFont:
             let cell = tableView.dequeueReusableCell(withIdentifier: SettingsSwitchCell.reuseIdentifier, for: indexPath) as! SettingsSwitchCell
             cell.configure(title: NSLocalizedString("Use Fixed-Width Font", comment: ""), isOn: draft.useFixedWidthFont) { [weak self] isOn in
-                self?.draft.useFixedWidthFont = isOn
+                guard let self = self else { return }
+                self.draft.useFixedWidthFont = isOn
+                self.applyAppearancePreferencesImmediately()
             }
             return cell
 
         case .resetDefaults:
             let cell = UITableViewCell(style: .default, reuseIdentifier: "ActionCell")
+            cell.backgroundColor = AfterShockTheme.groupedCellBackground
+            let selectedBg = UIView()
+            selectedBg.backgroundColor = AfterShockTheme.cellSelected
+            cell.selectedBackgroundView = selectedBg
             cell.textLabel?.text = NSLocalizedString("Reset to Default Values", comment: "")
-            cell.textLabel?.textColor = .red
+            cell.textLabel?.textColor = AfterShockTheme.destructiveRed
             cell.textLabel?.textAlignment = .center
             return cell
 
         default:
             return UITableViewCell()
         }
+    }
+
+    private func makeValueCell() -> UITableViewCell {
+        let cell = UITableViewCell(style: .value1, reuseIdentifier: "ValueCell")
+        cell.backgroundColor = AfterShockTheme.groupedCellBackground
+        let selectedBg = UIView()
+        selectedBg.backgroundColor = AfterShockTheme.cellSelected
+        cell.selectedBackgroundView = selectedBg
+        cell.textLabel?.textColor = AfterShockTheme.primaryText
+        cell.detailTextLabel?.textColor = AfterShockTheme.secondaryText
+        cell.accessoryType = .disclosureIndicator
+        return cell
     }
 
     // MARK: - UITableViewDelegate
@@ -574,6 +640,20 @@ final class SettingsViewController: UITableViewController {
             }
             navigationController?.pushViewController(picker, animated: true)
 
+        case .appearanceMode:
+            let options = SettingsHelper.SUPPORTED_APPEARANCE_MODES.map { ($0.value, NSLocalizedString($0.title, comment: "")) }
+            let picker = OptionSelectionViewController(
+                title: NSLocalizedString("Appearance", comment: ""),
+                options: options,
+                selectedValue: draft.appearanceMode
+            ) { [weak self] selected in
+                guard let self = self else { return }
+                self.draft.appearanceMode = selected
+                self.applyAppearancePreferencesImmediately()
+                self.tableView.reloadData()
+            }
+            navigationController?.pushViewController(picker, animated: true)
+
         case .fontSize:
             let options = SettingsHelper.SUPPORTED_FONT_SIZES.map { (String($0), "\($0) pt") }
             let picker = OptionSelectionViewController(
@@ -583,6 +663,7 @@ final class SettingsViewController: UITableViewController {
             ) { [weak self] selected in
                 if let parsed = Int(selected) {
                     self?.draft.fontSize = parsed
+                    self?.applyAppearancePreferencesImmediately()
                     self?.tableView.reloadData()
                 }
             }
@@ -594,6 +675,8 @@ final class SettingsViewController: UITableViewController {
         default:
             if let cell = tableView.cellForRow(at: indexPath) as? SettingsTextFieldCell {
                 cell.focusTextField()
+            } else if let cell = tableView.cellForRow(at: indexPath) as? SettingsTextViewCell {
+                cell.focusTextView()
             }
         }
     }
@@ -614,16 +697,15 @@ private final class SettingsTextFieldCell: UITableViewCell, UITextFieldDelegate 
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         selectionStyle = .none
+        backgroundColor = AfterShockTheme.groupedCellBackground
+        contentView.backgroundColor = AfterShockTheme.groupedCellBackground
 
         titleLabel.font = UIFont.systemFont(ofSize: 12, weight: .semibold)
-        if #available(iOS 13.0, *) {
-            titleLabel.textColor = .secondaryLabel
-        } else {
-            titleLabel.textColor = .darkGray
-        }
+        titleLabel.textColor = AfterShockTheme.secondaryText
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
         textField.font = UIFont.systemFont(ofSize: 16)
+        textField.textColor = AfterShockTheme.primaryText
         textField.borderStyle = .none
         textField.autocorrectionType = .no
         textField.spellCheckingType = .no
@@ -641,6 +723,7 @@ private final class SettingsTextFieldCell: UITableViewCell, UITextFieldDelegate 
         textField.inputAccessoryView = toolbar
 
         toggleButton.titleLabel?.font = UIFont.systemFont(ofSize: 13)
+        toggleButton.setTitleColor(AfterShockTheme.accentBlue, for: .normal)
         toggleButton.addTarget(self, action: #selector(togglePasswordTapped), for: .touchUpInside)
         toggleButton.translatesAutoresizingMaskIntoConstraints = false
 
@@ -683,7 +766,10 @@ private final class SettingsTextFieldCell: UITableViewCell, UITextFieldDelegate 
     ) {
         titleLabel.text = title
         textField.text = value
-        textField.placeholder = placeholder
+        textField.attributedPlaceholder = NSAttributedString(
+            string: placeholder,
+            attributes: [.foregroundColor: AfterShockTheme.secondaryText]
+        )
         textField.keyboardType = keyboardType
         textField.autocapitalizationType = autocapitalization
         textField.isSecureTextEntry = isSecure && !showPassword
@@ -721,6 +807,129 @@ private final class SettingsTextFieldCell: UITableViewCell, UITextFieldDelegate 
     }
 }
 
+private final class SettingsTextViewCell: UITableViewCell, UITextViewDelegate {
+
+    static let reuseIdentifier = "SettingsTextViewCell"
+
+    private let titleLabel = UILabel()
+    private let textView = UITextView()
+    private let placeholderLabel = UILabel()
+    private var onTextChanged: ((String) -> Void)?
+    private var onHeightChanged: (() -> Void)?
+    private var lastReportedHeight: CGFloat = 0
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        selectionStyle = .none
+        backgroundColor = AfterShockTheme.groupedCellBackground
+        contentView.backgroundColor = AfterShockTheme.groupedCellBackground
+
+        titleLabel.font = UIFont.systemFont(ofSize: 12, weight: .semibold)
+        titleLabel.textColor = AfterShockTheme.secondaryText
+        titleLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        textView.font = UIFont.systemFont(ofSize: 16)
+        textView.textColor = AfterShockTheme.primaryText
+        textView.backgroundColor = AfterShockTheme.fieldBackground
+        textView.layer.borderWidth = 0.5
+        textView.layer.borderColor = AfterShockTheme.fieldBorder.cgColor
+        textView.layer.cornerRadius = 4.0
+        textView.isScrollEnabled = false
+        textView.returnKeyType = .default
+        textView.textContainerInset = UIEdgeInsets(top: 6, left: 4, bottom: 6, right: 4)
+        textView.delegate = self
+        textView.translatesAutoresizingMaskIntoConstraints = false
+
+        placeholderLabel.font = UIFont.systemFont(ofSize: 16)
+        placeholderLabel.textColor = AfterShockTheme.secondaryText
+        placeholderLabel.numberOfLines = 0
+        placeholderLabel.isUserInteractionEnabled = false
+        placeholderLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        let toolbar = UIToolbar()
+        toolbar.sizeToFit()
+        let flex = UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil)
+        let done = UIBarButtonItem(barButtonSystemItem: .done, target: self, action: #selector(dismissKeyboard))
+        toolbar.items = [flex, done]
+        textView.inputAccessoryView = toolbar
+
+        contentView.addSubview(titleLabel)
+        contentView.addSubview(textView)
+        textView.addSubview(placeholderLabel)
+
+        NSLayoutConstraint.activate([
+            titleLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 8),
+            titleLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+            titleLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
+
+            textView.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 6),
+            textView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+            textView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
+            textView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -10),
+            textView.heightAnchor.constraint(greaterThanOrEqualToConstant: 64),
+
+            placeholderLabel.topAnchor.constraint(equalTo: textView.topAnchor, constant: 6),
+            placeholderLabel.leadingAnchor.constraint(equalTo: textView.leadingAnchor, constant: 9),
+            placeholderLabel.trailingAnchor.constraint(lessThanOrEqualTo: textView.trailingAnchor, constant: -9)
+        ])
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if #available(iOS 13.0, *) {
+            if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+                textView.layer.borderColor = AfterShockTheme.fieldBorder.cgColor
+            }
+        }
+    }
+
+    func configure(
+        title: String,
+        value: String,
+        placeholder: String,
+        keyboardType: UIKeyboardType,
+        autocapitalization: UITextAutocapitalizationType,
+        onTextChanged: @escaping (String) -> Void,
+        onHeightChanged: @escaping () -> Void
+    ) {
+        titleLabel.text = title
+        textView.text = value
+        placeholderLabel.text = placeholder
+        placeholderLabel.isHidden = !value.isEmpty
+        textView.keyboardType = keyboardType
+        textView.autocapitalizationType = autocapitalization
+        textView.layer.borderColor = AfterShockTheme.fieldBorder.cgColor
+        self.onTextChanged = onTextChanged
+        self.onHeightChanged = onHeightChanged
+        self.lastReportedHeight = 0
+    }
+
+    func focusTextView() {
+        textView.becomeFirstResponder()
+    }
+
+    @objc private func dismissKeyboard() {
+        textView.resignFirstResponder()
+    }
+
+    func textViewDidChange(_ textView: UITextView) {
+        let current = textView.text ?? ""
+        placeholderLabel.isHidden = !current.isEmpty
+        onTextChanged?(current)
+
+        let fittingSize = textView.sizeThatFits(CGSize(width: textView.bounds.width, height: .greatestFiniteMagnitude))
+        let newHeight = max(64.0, ceil(fittingSize.height))
+        if abs(newHeight - lastReportedHeight) > 1.0 {
+            lastReportedHeight = newHeight
+            onHeightChanged?()
+        }
+    }
+}
+
 private final class SettingsSwitchCell: UITableViewCell {
 
     static let reuseIdentifier = "SettingsSwitchCell"
@@ -730,6 +939,8 @@ private final class SettingsSwitchCell: UITableViewCell {
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         selectionStyle = .none
+        backgroundColor = AfterShockTheme.groupedCellBackground
+        contentView.backgroundColor = AfterShockTheme.groupedCellBackground
         accessoryView = toggleSwitch
         toggleSwitch.addTarget(self, action: #selector(switchChanged), for: .valueChanged)
     }
@@ -740,6 +951,7 @@ private final class SettingsSwitchCell: UITableViewCell {
 
     func configure(title: String, isOn: Bool, onChanged: @escaping (Bool) -> Void) {
         textLabel?.text = title
+        textLabel?.textColor = AfterShockTheme.primaryText
         textLabel?.numberOfLines = 0
         toggleSwitch.isOn = isOn
         self.onChanged = onChanged
@@ -785,8 +997,14 @@ private final class OptionSelectionViewController: UITableViewController {
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = UITableViewCell(style: .default, reuseIdentifier: "OptionCell")
+        cell.backgroundColor = AfterShockTheme.groupedCellBackground
+        let selectedBg = UIView()
+        selectedBg.backgroundColor = AfterShockTheme.cellSelected
+        cell.selectedBackgroundView = selectedBg
         let option = options[indexPath.row]
         cell.textLabel?.text = option.title
+        cell.textLabel?.textColor = AfterShockTheme.primaryText
+        cell.tintColor = AfterShockTheme.accentBlue
         cell.accessoryType = (option.value == selectedValue) ? .checkmark : .none
         return cell
     }

@@ -198,7 +198,11 @@
 "Incorrect value of default maximum messages number" = "Ongeldige waarde voor maximum aantal berichten";
 
 /* AfterShock Android Layout */
-"Mail" = "Mail";
+"Mail" = "Netmail";
+"Netmail" = "Netmail";
+"Sent" = "Verzonden";
+"Sent Netmail" = "Verzonden Netmail";
+"No sent Netmail messages yet." = "Nog geen verzonden Netmail-berichten.";
 "Echoes" = "Echoes";
 "Poll uplink" = "Poll uplink";
 "More options" = "Meer opties";
@@ -220,3 +224,7 @@
 "Subj" = "Ond";
 "Attr" = "Attr";
 "Use Fixed-Width Font" = "Monospace-lettertype gebruiken";
+"Appearance" = "Weergave";
+"System Default" = "Systeemstandaard";
+"Light" = "Licht";
+"Dark" = "Donker";

@@ -18,6 +18,14 @@ final class MessageListViewController: UITableViewController {
         return areaTag.uppercased() == MailStorage.netmailTag
     }
 
+    private var isSentNetmail: Bool {
+        return areaTag.uppercased() == MailStorage.sentNetmailTag
+    }
+
+    private var isNetmailFolder: Bool {
+        return isNetmail || isSentNetmail
+    }
+
     init(areaTag: String) {
         self.areaTag = areaTag.uppercased()
         super.init(style: .plain)
@@ -40,7 +48,14 @@ final class MessageListViewController: UITableViewController {
         tableView.estimatedRowHeight = 64
         tableView.register(MessageListCell.self, forCellReuseIdentifier: MessageListCell.reuseIdentifier)
 
-        let displayTitle = isNetmail ? NSLocalizedString("Mail", comment: "") : areaTag
+        let displayTitle: String
+        if isNetmail {
+            displayTitle = NSLocalizedString("Netmail", comment: "")
+        } else if isSentNetmail {
+            displayTitle = NSLocalizedString("Sent Netmail", comment: "")
+        } else {
+            displayTitle = areaTag
+        }
         AfterShockTheme.configureActionBar(for: self, title: displayTitle, showBack: true)
 
         let overflowItem = UIBarButtonItem(
@@ -59,12 +74,29 @@ final class MessageListViewController: UITableViewController {
         )
         composeItem.accessibilityLabel = NSLocalizedString("Compose", comment: "")
 
-        navigationItem.rightBarButtonItems = [overflowItem, composeItem]
+        if isNetmail {
+            let sentItem = UIBarButtonItem(
+                title: NSLocalizedString("Sent", comment: ""),
+                style: .plain,
+                target: self,
+                action: #selector(openSentNetmailTapped)
+            )
+            sentItem.accessibilityLabel = NSLocalizedString("Sent Netmail", comment: "")
+            navigationItem.rightBarButtonItems = [overflowItem, composeItem, sentItem]
+        } else {
+            navigationItem.rightBarButtonItems = [overflowItem, composeItem]
+        }
 
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(reloadMessages),
             name: MailStorage.didUpdateNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(reloadMessages),
+            name: GlobalSettings.settingsChangedNotification,
             object: nil
         )
         reloadMessages()
@@ -100,7 +132,11 @@ final class MessageListViewController: UITableViewController {
 
         if messages.isEmpty {
             let label = UILabel()
-            label.text = NSLocalizedString("No messages in this area yet.\nTap Compose to write a message or poll your boss node.", comment: "")
+            if isSentNetmail {
+                label.text = NSLocalizedString("No sent Netmail messages yet.", comment: "")
+            } else {
+                label.text = NSLocalizedString("No messages in this area yet.\nTap Compose to write a message or poll your boss node.", comment: "")
+            }
             label.numberOfLines = 0
             label.textAlignment = .center
             label.font = UIFont.systemFont(ofSize: 15)
@@ -111,14 +147,25 @@ final class MessageListViewController: UITableViewController {
         }
     }
 
+    @objc private func openSentNetmailTapped() {
+        let sentVC = MessageListViewController(areaTag: MailStorage.sentNetmailTag)
+        navigationController?.pushViewController(sentVC, animated: true)
+    }
+
     @objc private func composeTapped() {
-        let composeVC = ComposeMessageViewController(areaTag: areaTag, replyTo: nil)
+        let targetArea = isSentNetmail ? MailStorage.netmailTag : areaTag
+        let composeVC = ComposeMessageViewController(areaTag: targetArea, replyTo: nil)
         let nav = AfterShockNavigationController(rootViewController: composeVC)
         present(nav, animated: true, completion: nil)
     }
 
     @objc private func overflowTapped() {
         let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        if isNetmail {
+            sheet.addAction(UIAlertAction(title: NSLocalizedString("Sent Netmail", comment: ""), style: .default, handler: { [weak self] _ in
+                self?.openSentNetmailTapped()
+            }))
+        }
         sheet.addAction(UIAlertAction(title: NSLocalizedString("Read All", comment: ""), style: .default, handler: { [weak self] _ in
             guard let self = self else { return }
             MailStorage.shared.markAllRead(inArea: self.areaTag)
@@ -133,7 +180,7 @@ final class MessageListViewController: UITableViewController {
                 self.tableView.scrollToRow(at: IndexPath(row: self.messages.count - 1, section: 0), at: .bottom, animated: true)
             }))
         }
-        if isNetmail {
+        if isNetmailFolder {
             sheet.addAction(UIAlertAction(title: NSLocalizedString("Address Book", comment: ""), style: .default, handler: { [weak self] _ in
                 let abVC = AddressBookViewController(mode: .manage)
                 self?.navigationController?.pushViewController(abVC, animated: true)
@@ -156,7 +203,7 @@ final class MessageListViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: MessageListCell.reuseIdentifier, for: indexPath) as! MessageListCell
         let msg = messages[indexPath.row]
-        let fontSize = CGFloat(GlobalSettings.instance.settings?.fontSize ?? SettingsHelper.DEFAULT_FONT_SIZE)
+        let fontSize = AfterShockTheme.configuredFontSize
         cell.configure(message: msg, number: indexPath.row + 1, baseFontSize: fontSize)
         return cell
     }
@@ -176,7 +223,7 @@ final class MessageListViewController: UITableViewController {
     }
 }
 
-// MARK: - MessageListCell (Android AfterShock Holo Light Row)
+// MARK: - MessageListCell (Android AfterShock Adaptive Row)
 
 private final class MessageListCell: UITableViewCell {
 
@@ -279,7 +326,13 @@ private final class MessageListCell: UITableViewCell {
             prefix = ""
         }
 
-        senderLabel.text = "\(message.fromName) → \(message.toName)"
+        let upperArea = message.areaTag.uppercased()
+        let isNetmailFolder = upperArea == MailStorage.netmailTag || upperArea == MailStorage.sentNetmailTag
+        let cleanFrom = isNetmailFolder ? PacketProcessor.stripParenthesizedNumbers(from: message.fromName) : message.fromName
+        let cleanTo = isNetmailFolder ? PacketProcessor.stripParenthesizedNumbers(from: message.toName) : message.toName
+        let cleanSubject = isNetmailFolder ? PacketProcessor.stripParenthesizedNumbers(from: message.subject) : message.subject
+
+        senderLabel.text = "\(cleanFrom) → \(cleanTo)"
         senderLabel.font = message.isRead
             ? UIFont.systemFont(ofSize: metaSize, weight: .regular)
             : UIFont.systemFont(ofSize: metaSize, weight: .semibold)
@@ -287,7 +340,7 @@ private final class MessageListCell: UITableViewCell {
         dateLabel.text = AfterShockTheme.formatHeaderDate(message.date)
         dateLabel.font = UIFont.systemFont(ofSize: max(11.0, metaSize - 1.0), weight: .regular)
 
-        subjectLabel.text = "\(prefix)\(message.subject)"
+        subjectLabel.text = "\(prefix)\(cleanSubject)"
         subjectLabel.font = message.isRead
             ? UIFont.systemFont(ofSize: subjSize, weight: .regular)
             : UIFont.systemFont(ofSize: subjSize, weight: .semibold)

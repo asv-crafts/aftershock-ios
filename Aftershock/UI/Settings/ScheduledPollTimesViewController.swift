@@ -127,16 +127,17 @@ final class ScheduledPollTimesViewController: UITableViewController {
         switch sec {
         case .times:
             let cell = UITableViewCell(style: .default, reuseIdentifier: "TimeCell")
+            cell.backgroundColor = AfterShockTheme.groupedCellBackground
+            let selectedBg = UIView()
+            selectedBg.backgroundColor = AfterShockTheme.cellSelected
+            cell.selectedBackgroundView = selectedBg
             if times.isEmpty {
                 cell.textLabel?.text = NSLocalizedString("No poll times configured", comment: "")
-                if #available(iOS 13.0, *) {
-                    cell.textLabel?.textColor = .secondaryLabel
-                } else {
-                    cell.textLabel?.textColor = .gray
-                }
+                cell.textLabel?.textColor = AfterShockTheme.secondaryText
                 cell.selectionStyle = .none
             } else {
                 cell.textLabel?.text = times[indexPath.row].formatted
+                cell.textLabel?.textColor = AfterShockTheme.primaryText
                 cell.textLabel?.font = UIFont.monospacedDigitSystemFont(ofSize: 18, weight: .medium)
                 cell.accessoryType = .disclosureIndicator
             }
@@ -144,6 +145,11 @@ final class ScheduledPollTimesViewController: UITableViewController {
 
         case .presets:
             let cell = UITableViewCell(style: .subtitle, reuseIdentifier: "PresetCell")
+            cell.backgroundColor = AfterShockTheme.groupedCellBackground
+            let selectedBg = UIView()
+            selectedBg.backgroundColor = AfterShockTheme.cellSelected
+            cell.selectedBackgroundView = selectedBg
+            cell.textLabel?.textColor = AfterShockTheme.primaryText
             switch indexPath.row {
             case 0:
                 cell.textLabel?.text = NSLocalizedString("Morning & Evening", comment: "")
@@ -155,11 +161,7 @@ final class ScheduledPollTimesViewController: UITableViewController {
                 cell.textLabel?.text = NSLocalizedString("Every 4 Hours", comment: "")
                 cell.detailTextLabel?.text = "00:00, 04:00, 08:00, 12:00, 16:00, 20:00"
             }
-            if #available(iOS 13.0, *) {
-                cell.detailTextLabel?.textColor = .secondaryLabel
-            } else {
-                cell.detailTextLabel?.textColor = .gray
-            }
+            cell.detailTextLabel?.textColor = AfterShockTheme.secondaryText
             return cell
         }
     }
@@ -218,9 +220,6 @@ private final class PollTimePickerViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        if #available(iOS 13.0, *) {
-            overrideUserInterfaceStyle = .light
-        }
         view.backgroundColor = AfterShockTheme.screenBackground
 
         navigationItem.leftBarButtonItem = UIBarButtonItem(

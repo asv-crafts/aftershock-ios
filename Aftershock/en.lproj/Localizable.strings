@@ -198,7 +198,11 @@
 "Incorrect value of default maximum messages number" = "Incorrect value of maximum messages number for new areas";
 
 /* AfterShock Android Layout */
-"Mail" = "Mail";
+"Mail" = "Netmail";
+"Netmail" = "Netmail";
+"Sent" = "Sent";
+"Sent Netmail" = "Sent Netmail";
+"No sent Netmail messages yet." = "No sent Netmail messages yet.";
 "Echoes" = "Echoes";
 "Poll uplink" = "Poll uplink";
 "More options" = "More options";
@@ -220,3 +224,7 @@
 "Subj" = "Subj";
 "Attr" = "Attr";
 "Use Fixed-Width Font" = "Use Fixed-Width Font";
+"Appearance" = "Appearance";
+"System Default" = "System Default";
+"Light" = "Light";
+"Dark" = "Dark";

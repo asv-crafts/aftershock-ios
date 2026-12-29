@@ -18,7 +18,7 @@ class MainViewController: UIViewController, UIDocumentPickerDelegate {
     let logger: Logger = Logger.instance
 
     private var displayedLines: [String] = []
-    private let mailButton = HoloButton(title: NSLocalizedString("Mail", comment: ""))
+    private let mailButton = HoloButton(title: NSLocalizedString("Netmail", comment: ""))
     private let echoesButton = HoloButton(title: NSLocalizedString("Echoes", comment: ""))
     private let console = UITableView(frame: .zero, style: .plain)
     private let pollButton = HoloButton(title: NSLocalizedString("Poll uplink", comment: ""))
@@ -54,6 +54,12 @@ class MainViewController: UIViewController, UIDocumentPickerDelegate {
             self,
             selector: #selector(mailUpdated),
             name: MailStorage.didUpdateNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(settingsChanged),
+            name: GlobalSettings.settingsChangedNotification,
             object: nil
         )
 
@@ -165,6 +171,7 @@ class MainViewController: UIViewController, UIDocumentPickerDelegate {
     }
 
     private func reloadConsole(animated: Bool) {
+        console.estimatedRowHeight = max(20.0, AfterShockTheme.configuredFontSize + 6.0)
         displayedLines = logger.snapshot().map { $0.formattedLine }
         console.reloadData()
         scrollToLatestLog(animated: animated)
@@ -302,6 +309,13 @@ class MainViewController: UIViewController, UIDocumentPickerDelegate {
         }
     }
 
+    @objc private func settingsChanged() {
+        DispatchQueue.main.async {
+            self.console.estimatedRowHeight = max(20.0, AfterShockTheme.configuredFontSize + 6.0)
+            self.reloadConsole(animated: false)
+        }
+    }
+
     /// Update console with new log messages and auto-scroll to newest entry
     @objc func logChanged() {
         if Thread.isMainThread {
@@ -330,10 +344,11 @@ extension MainViewController: UITableViewDataSource, UITableViewDelegate {
             for: indexPath
         ) as! ConsoleLine
 
+        let fontSize = AfterShockTheme.configuredFontSize
         if indexPath.row >= 0 && indexPath.row < displayedLines.count {
-            cell.setText(text: displayedLines[indexPath.row])
+            cell.setText(text: displayedLines[indexPath.row], fontSize: fontSize)
         } else {
-            cell.setText(text: "")
+            cell.setText(text: "", fontSize: fontSize)
         }
         return cell
     }

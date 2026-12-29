@@ -38,6 +38,7 @@ public class InstanceSettings {
     public var signature = ""
     public var fontSize = SettingsHelper.DEFAULT_FONT_SIZE
     public var useFixedWidthFont = false
+    public var appearanceMode = SettingsHelper.DEFAULT_APPEARANCE_MODE
     public var maxMsgNumber = SettingsHelper.DEFAULT_MAX_MESSAGES
 
     public init() {
@@ -73,6 +74,7 @@ public class InstanceSettings {
         signature = otherSettings.signature
         fontSize = otherSettings.fontSize
         useFixedWidthFont = otherSettings.useFixedWidthFont
+        appearanceMode = otherSettings.appearanceMode
         maxMsgNumber = otherSettings.maxMsgNumber
     }
 

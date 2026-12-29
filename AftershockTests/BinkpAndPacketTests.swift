@@ -422,6 +422,8 @@ class BinkpAndPacketTests: XCTestCase {
         settings.sysopName = "Rudi Timmermans"
         settings.stationName = "AfterShock Point"
         settings.location = "Antwerp, BE"
+        settings.origin = "My Belgium Point"
+        settings.tearline = "AfterShock Custom"
         settings.ftnAddresses = [try FTNAddress(address: "2:292/854.1")]
         settings.uplinkFtnAddress = try FTNAddress(address: "2:292/854")
         settings.uplinkInetAddress = "boss.example.org"
@@ -442,6 +444,13 @@ class BinkpAndPacketTests: XCTestCase {
         )
 
         XCTAssertEqual(storage.outboundCount(), 1)
+        // Sent Netmail must be stored in dedicated SENT_NETMAIL folder, not general NETMAIL
+        XCTAssertEqual(result.storedMessage.areaTag, MailStorage.sentNetmailTag)
+        XCTAssertEqual(storage.getMessages(inArea: MailStorage.netmailTag).count, 0)
+        XCTAssertEqual(storage.getMessages(inArea: MailStorage.sentNetmailTag).count, 1)
+        XCTAssertTrue(result.storedMessage.body.contains("--- AfterShock Custom"))
+        XCTAssertTrue(result.storedMessage.body.contains(" * Origin: My Belgium Point (2:292/854.1)"))
+
         let rawPkt = try Data(contentsOf: result.packetURL)
         let parsed = try FidoPacket.parse(data: rawPkt, defaultCodepage: .cp437)
         XCTAssertEqual(parsed.header.password, "PKTPW")
@@ -450,6 +459,158 @@ class BinkpAndPacketTests: XCTestCase {
         XCTAssertEqual(parsed.messages[0].toName, "Friend Sysop")
         XCTAssertEqual(parsed.messages[0].destAddress.string4D, "2:292/100.5")
         XCTAssertEqual(parsed.messages[0].origAddress.string4D, "2:292/854.1")
+        XCTAssertEqual(parsed.messages[0].tearline, "--- AfterShock Custom")
+        XCTAssertEqual(parsed.messages[0].originLine, " * Origin: My Belgium Point (2:292/854.1)")
+    }
+
+    func testTearlineOriginNoDuplicationAndNetmailReplyCleanup() throws {
+        let storage = MailStorage(rootDirectory: tempRoot)
+        let processor = PacketProcessor(storage: storage, logger: { _ in })
+
+        // Verify stripping parenthesized numbers preserves FTN addresses and text
+        XCTAssertEqual(PacketProcessor.stripParenthesizedNumbers(from: "Re(2): Hello"), "Re: Hello")
+        XCTAssertEqual(PacketProcessor.stripParenthesizedNumbers(from: "Re (12): Hello (3)"), "Re: Hello")
+        XCTAssertEqual(PacketProcessor.stripParenthesizedNumbers(from: "Sysop (2)"), "Sysop")
+        XCTAssertEqual(PacketProcessor.stripParenthesizedNumbers(from: "Sysop (2:292/854)"), "Sysop (2:292/854)")
+        XCTAssertEqual(PacketProcessor.stripParenthesizedNumbers(from: "Hello (Belgium)"), "Hello (Belgium)")
+
+        // Verify stripping parenthesized numbers in Netmail body preserves indentation, newlines, and FTN addresses
+        let sampleNetmailBody = """
+        From: Rudi Timmermans on 2:292/140
+        Light System in Somewhere
+          To: Arefix on 2:292/854  Many-
+        Glacier (362) in Mortsel B
+         * Origin: Many-Glacier (2:292/854)
+        """
+        let expectedCleanBody = """
+        From: Rudi Timmermans on 2:292/140
+        Light System in Somewhere
+          To: Arefix on 2:292/854  Many-
+        Glacier in Mortsel B
+         * Origin: Many-Glacier (2:292/854)
+        """
+        XCTAssertEqual(PacketProcessor.stripParenthesizedNumbersInBody(sampleNetmailBody), expectedCleanBody)
+
+        // Toss an inbound Netmail reply with parenthesized numbers in header/subject/body
+        let orig = try FTNAddress(address: "2:292/854")
+        let dest = try FTNAddress(address: "2:292/854.1")
+        let replyMsg = FidoPackedMessage(
+            origAddress: orig,
+            destAddress: dest,
+            toName: "Rudi Timmermans (1)",
+            fromName: "Boss Sysop (2)",
+            subject: "Re(2): Node Status (4)",
+            areaTag: nil,
+            body: sampleNetmailBody,
+            msgId: "2:292/854 1122aabb"
+        )
+        let pktData = FidoPacket(header: FidoPacketHeader(origAddress: orig, destAddress: dest), messages: [replyMsg]).serialize()
+        _ = try storage.saveInboundFile(data: pktData, filename: "reply.pkt")
+        let summary = processor.processInboundDirectory(settings: nil)
+        XCTAssertEqual(summary.messagesTossed, 1)
+
+        let netmail = storage.getMessages(inArea: MailStorage.netmailTag)
+        XCTAssertEqual(netmail.count, 1)
+        XCTAssertEqual(netmail.first?.fromName, "Boss Sysop")
+        XCTAssertEqual(netmail.first?.toName, "Rudi Timmermans")
+        XCTAssertEqual(netmail.first?.subject, "Re: Node Status")
+        XCTAssertEqual(netmail.first?.body, expectedCleanBody)
+
+        // Verify multi-line header text and signature persist intact with newlines
+        let templateSuite = "AftershockMultilineTest_\(UUID().uuidString)"
+        if let defaults = UserDefaults(suiteName: templateSuite) {
+            defer { defaults.removePersistentDomain(forName: templateSuite) }
+            var raw = SettingsHelper.RawSettings.defaults()
+            raw.sysopName = "Rudi Timmermans"
+            raw.stationName = "AfterShock Point"
+            raw.location = "Belgium"
+            raw.ftnAddrs = "2:292/140"
+            raw.uplinkFtnAddr = "2:292/854"
+            raw.uplinkInetAddr = "boss.example.org"
+            raw.newMessageHeader = "Hello %to%,\nHow are you?"
+            raw.replyHeader = "On %date%,\n%from% wrote:"
+            raw.signature = "Best regards,\nRudi"
+
+            _ = try SettingsHelper.saveSettings(raw, to: defaults)
+            let reloaded = try SettingsHelper.retrieveSettings(from: defaults)
+            XCTAssertEqual(reloaded.newMessageHeader, "Hello %to%,\nHow are you?")
+            XCTAssertEqual(reloaded.replyHeader, "On %date%,\n%from% wrote:")
+            XCTAssertEqual(reloaded.signature, "Best regards,\nRudi")
+        }
+
+        // Verify pre-filled tearline & origin in editor body are NOT duplicated when packing
+        let settings = InstanceSettings()
+        settings.sysopName = "Rudi Timmermans"
+        settings.stationName = "AfterShock Point"
+        settings.location = "Antwerp, BE"
+        settings.origin = "AfterShock iOS"
+        settings.tearline = "AfterShock/iOS 1.2"
+        settings.ftnAddresses = [dest]
+        settings.uplinkFtnAddress = orig
+        settings.uplinkInetAddress = "boss.example.org"
+        settings.uplinkInetPort = 24554
+
+        let prefilledBody = "Hello echo!\n\n--- AfterShock/iOS 1.2\n * Origin: AfterShock iOS (2:292/854.1)"
+        let echoPacked = try processor.composeAndPackMessage(
+            areaTag: "FIDOTEST",
+            toName: "All",
+            destAddress: nil,
+            subject: "Echo Origin Check",
+            body: prefilledBody,
+            settings: settings
+        )
+        let tearMatches = echoPacked.storedMessage.body.components(separatedBy: "--- AfterShock/iOS 1.2").count - 1
+        let originMatches = echoPacked.storedMessage.body.components(separatedBy: " * Origin: AfterShock iOS (2:292/854.1)").count - 1
+        XCTAssertEqual(tearMatches, 1)
+        XCTAssertEqual(originMatches, 1)
+    }
+
+    func testSentNetmailMigrationAndAppearanceModeSettings() throws {
+        // Seed an outbound message directly inside NETMAIL, then re-open MailStorage to verify migration
+        let initialStorage = MailStorage(rootDirectory: tempRoot)
+        let legacyOutbound = StoredMessage(
+            areaTag: MailStorage.netmailTag,
+            fromName: "Rudi",
+            toName: "Boss",
+            fromAddress: "2:292/854.1",
+            toAddress: "2:292/854",
+            subject: "Legacy Outbound",
+            date: Date(),
+            dateString: "29 Dec 26  10:00:00",
+            body: "Sent before v1.2",
+            kludges: [],
+            msgId: "2:292/854.1 dead0001",
+            replyId: nil,
+            isRead: true,
+            isOutbound: true,
+            isSent: true
+        )
+        _ = initialStorage.addMessages([legacyOutbound])
+
+        let migratedStorage = MailStorage(rootDirectory: tempRoot)
+        XCTAssertEqual(migratedStorage.getMessages(inArea: MailStorage.netmailTag).count, 0)
+        XCTAssertEqual(migratedStorage.getMessages(inArea: MailStorage.sentNetmailTag).count, 1)
+        XCTAssertEqual(migratedStorage.getMessages(inArea: MailStorage.sentNetmailTag).first?.subject, "Legacy Outbound")
+
+        // Verify SENT_NETMAIL cannot be deleted and does not count as an echo area
+        migratedStorage.deleteArea(tag: MailStorage.sentNetmailTag)
+        XCTAssertTrue(migratedStorage.getAreas().contains(where: { $0.tag == MailStorage.sentNetmailTag }))
+        XCTAssertEqual(migratedStorage.getAreas().filter { !$0.isNetmailFolder }.count, 0)
+
+        // Verify Dark Mode appearance setting persistence
+        let suiteName = "AftershockAppearanceTest_\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            XCTFail("Failed to create isolated UserDefaults suite")
+            return
+        }
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        XCTAssertEqual(SettingsHelper.loadRawSettings(from: defaults).appearanceMode, "system")
+        SettingsHelper.persistAppearancePreferences(fontSize: 18, useFixedWidthFont: true, appearanceMode: "dark", to: defaults)
+        let loaded = SettingsHelper.loadRawSettings(from: defaults)
+        XCTAssertEqual(loaded.fontSize, 18)
+        XCTAssertTrue(loaded.useFixedWidthFont)
+        XCTAssertEqual(loaded.appearanceMode, "dark")
     }
 
     // MARK: - Scheduled Auto-Poll Tests

@@ -81,7 +81,15 @@ public struct MessageArea: Codable, Equatable {
     public var areaDescription: String
 
     public var isNetmail: Bool {
-        return tag.uppercased() == "NETMAIL"
+        return tag.uppercased() == MailStorage.netmailTag
+    }
+
+    public var isSentNetmail: Bool {
+        return tag.uppercased() == MailStorage.sentNetmailTag
+    }
+
+    public var isNetmailFolder: Bool {
+        return isNetmail || isSentNetmail
     }
 
     public init(
@@ -121,6 +129,7 @@ public class MailStorage {
     public static let shared = MailStorage()
     public static let didUpdateNotification = Notification.Name("AftershockMailStorageDidUpdate")
     public static let netmailTag = "NETMAIL"
+    public static let sentNetmailTag = "SENT_NETMAIL"
 
     public let rootDirectory: URL
     public let inboundDirectory: URL
@@ -155,7 +164,7 @@ public class MailStorage {
         self.decoder.dateDecodingStrategy = .iso8601
 
         createDirectoriesIfNeeded()
-        ensureNetmailAreaExists()
+        ensureNetmailAreasExistAndMigrate()
     }
 
     private func createDirectoriesIfNeeded() {
@@ -165,11 +174,64 @@ public class MailStorage {
         }
     }
 
-    private func ensureNetmailAreaExists() {
+    private func ensureNetmailAreasExistAndMigrate() {
         accessQueue.sync {
             var areas = loadAreasLocked()
+            var areasModified = false
+
             if !areas.contains(where: { $0.tag == MailStorage.netmailTag }) {
                 areas.insert(MessageArea(tag: MailStorage.netmailTag), at: 0)
+                areasModified = true
+            }
+            if !areas.contains(where: { $0.tag == MailStorage.sentNetmailTag }) {
+                areas.append(MessageArea(tag: MailStorage.sentNetmailTag))
+                areasModified = true
+            }
+
+            // Migrate any previously stored outbound Netmail messages into the dedicated SENT_NETMAIL folder.
+            let netmailMessages = loadMessagesLocked(forArea: MailStorage.netmailTag)
+            let outboundInNetmail = netmailMessages.filter { $0.isOutbound }
+            if !outboundInNetmail.isEmpty {
+                let remainingInbound = netmailMessages.filter { !$0.isOutbound }
+                var sentMessages = loadMessagesLocked(forArea: MailStorage.sentNetmailTag)
+                var seenKeys = Set(sentMessages.map { $0.dedupKey })
+
+                for msg in outboundInNetmail {
+                    let migrated = StoredMessage(
+                        id: msg.id,
+                        areaTag: MailStorage.sentNetmailTag,
+                        fromName: msg.fromName,
+                        toName: msg.toName,
+                        fromAddress: msg.fromAddress,
+                        toAddress: msg.toAddress,
+                        subject: msg.subject,
+                        date: msg.date,
+                        dateString: msg.dateString,
+                        body: msg.body,
+                        kludges: msg.kludges,
+                        msgId: msg.msgId,
+                        replyId: msg.replyId,
+                        isRead: true,
+                        isOutbound: true,
+                        isSent: msg.isSent,
+                        attributesRaw: msg.attributesRaw
+                    )
+                    let key = migrated.dedupKey
+                    if !seenKeys.contains(key) {
+                        seenKeys.insert(key)
+                        sentMessages.append(migrated)
+                    }
+                }
+                sentMessages.sort { $0.date < $1.date }
+
+                saveMessagesLocked(remainingInbound, forArea: MailStorage.netmailTag)
+                saveMessagesLocked(sentMessages, forArea: MailStorage.sentNetmailTag)
+                updateAreaMetadata(&areas, tag: MailStorage.netmailTag, messages: remainingInbound)
+                updateAreaMetadata(&areas, tag: MailStorage.sentNetmailTag, messages: sentMessages)
+                areasModified = true
+            }
+
+            if areasModified {
                 saveAreasLocked(areas)
             }
         }
@@ -348,7 +410,7 @@ public class MailStorage {
             for area in areas {
                 if area.isNetmail {
                     netmailUnread += area.unreadCount
-                } else {
+                } else if !area.isSentNetmail {
                     echoesUnread += area.unreadCount
                 }
             }
@@ -476,7 +538,7 @@ public class MailStorage {
 
     public func deleteArea(tag: String) {
         let normalized = tag.uppercased()
-        guard normalized != MailStorage.netmailTag else { return }
+        guard normalized != MailStorage.netmailTag && normalized != MailStorage.sentNetmailTag else { return }
         accessQueue.sync {
             var areas = loadAreasLocked()
             areas.removeAll { $0.tag == normalized }
@@ -500,7 +562,10 @@ public class MailStorage {
     private func loadAreasLocked() -> [MessageArea] {
         guard let data = try? Data(contentsOf: areasFileURL),
               let areas = try? decoder.decode([MessageArea].self, from: data) else {
-            return [MessageArea(tag: MailStorage.netmailTag)]
+            return [
+                MessageArea(tag: MailStorage.netmailTag),
+                MessageArea(tag: MailStorage.sentNetmailTag)
+            ]
         }
         return areas
     }
@@ -543,6 +608,9 @@ public class MailStorage {
         return areas.sorted { lhs, rhs in
             if lhs.isNetmail != rhs.isNetmail {
                 return lhs.isNetmail
+            }
+            if lhs.isSentNetmail != rhs.isSentNetmail {
+                return lhs.isSentNetmail
             }
             return lhs.tag < rhs.tag
         }

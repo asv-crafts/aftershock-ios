@@ -2,40 +2,189 @@
 //  AfterShockTheme.swift
 //  Aftershock
 //
-//  Shared Android Holo Light color palette, ActionBar styling, crisp vector Holo icons,
-//  and HoloButton components matching the AfterShock Android app layout.
+//  Shared Android Holo Light & Dark adaptive color palette, ActionBar styling, crisp vector
+//  Holo icons, font helpers, and HoloButton components matching the AfterShock Android app layout.
 //
 
 import UIKit
 
 enum AfterShockTheme {
 
-    // MARK: - Android AfterShock Holo Light Palette
+    // MARK: - Dynamic Light / Dark Color Helper
 
-    static let actionBarBackground = UIColor(red: 230.0 / 255.0, green: 230.0 / 255.0, blue: 230.0 / 255.0, alpha: 1.0) // #E6E6E6
-    static let actionBarBorder     = UIColor(red: 194.0 / 255.0, green: 194.0 / 255.0, blue: 194.0 / 255.0, alpha: 1.0) // #C2C2C2
-    static let actionBarIconTint   = UIColor(red: 96.0 / 255.0,  green: 96.0 / 255.0,  blue: 96.0 / 255.0,  alpha: 1.0) // #606060
+    private static func dynamicColor(light: UIColor, dark: UIColor) -> UIColor {
+        if #available(iOS 13.0, *) {
+            return UIColor { traitCollection in
+                return traitCollection.userInterfaceStyle == .dark ? dark : light
+            }
+        }
+        return light
+    }
 
-    static let screenBackground    = UIColor(red: 243.0 / 255.0, green: 243.0 / 255.0, blue: 243.0 / 255.0, alpha: 1.0) // #F3F3F3
-    static let listBackground      = UIColor(red: 246.0 / 255.0, green: 246.0 / 255.0, blue: 246.0 / 255.0, alpha: 1.0) // #F6F6F6
-    static let cellSelected        = UIColor(red: 224.0 / 255.0, green: 224.0 / 255.0, blue: 224.0 / 255.0, alpha: 1.0) // #E0E0E0
-    static let rowSeparator        = UIColor(red: 218.0 / 255.0, green: 218.0 / 255.0, blue: 218.0 / 255.0, alpha: 1.0) // #DADADA
-    static let readerDivider       = UIColor(red: 150.0 / 255.0, green: 150.0 / 255.0, blue: 150.0 / 255.0, alpha: 1.0) // #969696
+    // MARK: - Android AfterShock Holo Light & Dark Palette
 
-    static let buttonFill          = UIColor(red: 214.0 / 255.0, green: 214.0 / 255.0, blue: 214.0 / 255.0, alpha: 1.0) // #D6D6D6
-    static let buttonHighlighted   = UIColor(red: 192.0 / 255.0, green: 192.0 / 255.0, blue: 192.0 / 255.0, alpha: 1.0) // #C0C0C0
-    static let buttonTopHighlight  = UIColor(red: 228.0 / 255.0, green: 228.0 / 255.0, blue: 228.0 / 255.0, alpha: 1.0) // #E4E4E4
-    static let buttonBorder        = UIColor(red: 186.0 / 255.0, green: 186.0 / 255.0, blue: 186.0 / 255.0, alpha: 1.0) // #BABABA
-    static let buttonBottomShadow  = UIColor(red: 156.0 / 255.0, green: 156.0 / 255.0, blue: 156.0 / 255.0, alpha: 1.0) // #9C9C9C
+    static let actionBarBackground = dynamicColor(
+        light: UIColor(red: 230.0 / 255.0, green: 230.0 / 255.0, blue: 230.0 / 255.0, alpha: 1.0), // #E6E6E6
+        dark:  UIColor(red: 28.0 / 255.0,  green: 28.0 / 255.0,  blue: 30.0 / 255.0,  alpha: 1.0)  // #1C1C1E
+    )
+    static let actionBarBorder = dynamicColor(
+        light: UIColor(red: 194.0 / 255.0, green: 194.0 / 255.0, blue: 194.0 / 255.0, alpha: 1.0), // #C2C2C2
+        dark:  UIColor(red: 51.0 / 255.0,  green: 51.0 / 255.0,  blue: 54.0 / 255.0,  alpha: 1.0)  // #333336
+    )
+    static let actionBarIconTint = dynamicColor(
+        light: UIColor(red: 96.0 / 255.0,  green: 96.0 / 255.0,  blue: 96.0 / 255.0,  alpha: 1.0), // #606060
+        dark:  UIColor(red: 208.0 / 255.0, green: 208.0 / 255.0, blue: 214.0 / 255.0, alpha: 1.0)  // #D0D0D6
+    )
 
-    static let primaryText         = UIColor(red: 26.0 / 255.0,  green: 26.0 / 255.0,  blue: 26.0 / 255.0,  alpha: 1.0) // #1A1A1A
-    static let secondaryText       = UIColor(red: 92.0 / 255.0,  green: 92.0 / 255.0,  blue: 92.0 / 255.0,  alpha: 1.0) // #5C5C5C
-    static let echoTagMaroon       = UIColor(red: 96.0 / 255.0,  green: 28.0 / 255.0,  blue: 28.0 / 255.0,  alpha: 1.0) // #601C1C
-    static let accentBlue          = UIColor(red: 24.0 / 255.0,  green: 102.0 / 255.0, blue: 194.0 / 255.0, alpha: 1.0) // #1866C2
-    static let unreadDot           = UIColor(red: 24.0 / 255.0,  green: 102.0 / 255.0, blue: 194.0 / 255.0, alpha: 1.0)
-    static let quoteText           = UIColor(red: 40.0 / 255.0,  green: 90.0 / 255.0,  blue: 105.0 / 255.0, alpha: 1.0)
-    static let fieldBackground     = UIColor.white
-    static let fieldBorder         = UIColor(red: 198.0 / 255.0, green: 198.0 / 255.0, blue: 198.0 / 255.0, alpha: 1.0)
+    static let screenBackground = dynamicColor(
+        light: UIColor(red: 243.0 / 255.0, green: 243.0 / 255.0, blue: 243.0 / 255.0, alpha: 1.0), // #F3F3F3
+        dark:  UIColor(red: 18.0 / 255.0,  green: 18.0 / 255.0,  blue: 20.0 / 255.0,  alpha: 1.0)  // #121214
+    )
+    static let listBackground = dynamicColor(
+        light: UIColor(red: 246.0 / 255.0, green: 246.0 / 255.0, blue: 246.0 / 255.0, alpha: 1.0), // #F6F6F6
+        dark:  UIColor(red: 22.0 / 255.0,  green: 22.0 / 255.0,  blue: 24.0 / 255.0,  alpha: 1.0)  // #161618
+    )
+    static let groupedCellBackground = dynamicColor(
+        light: UIColor.white,
+        dark:  UIColor(red: 30.0 / 255.0,  green: 30.0 / 255.0,  blue: 33.0 / 255.0,  alpha: 1.0)  // #1E1E21
+    )
+    static let cellSelected = dynamicColor(
+        light: UIColor(red: 224.0 / 255.0, green: 224.0 / 255.0, blue: 224.0 / 255.0, alpha: 1.0), // #E0E0E0
+        dark:  UIColor(red: 44.0 / 255.0,  green: 44.0 / 255.0,  blue: 48.0 / 255.0,  alpha: 1.0)  // #2C2C30
+    )
+    static let rowSeparator = dynamicColor(
+        light: UIColor(red: 218.0 / 255.0, green: 218.0 / 255.0, blue: 218.0 / 255.0, alpha: 1.0), // #DADADA
+        dark:  UIColor(red: 46.0 / 255.0,  green: 46.0 / 255.0,  blue: 50.0 / 255.0,  alpha: 1.0)  // #2E2E32
+    )
+    static let readerDivider = dynamicColor(
+        light: UIColor(red: 150.0 / 255.0, green: 150.0 / 255.0, blue: 150.0 / 255.0, alpha: 1.0), // #969696
+        dark:  UIColor(red: 82.0 / 255.0,  green: 82.0 / 255.0,  blue: 88.0 / 255.0,  alpha: 1.0)  // #525258
+    )
+
+    static let buttonFill = dynamicColor(
+        light: UIColor(red: 214.0 / 255.0, green: 214.0 / 255.0, blue: 214.0 / 255.0, alpha: 1.0), // #D6D6D6
+        dark:  UIColor(red: 44.0 / 255.0,  green: 44.0 / 255.0,  blue: 48.0 / 255.0,  alpha: 1.0)  // #2C2C30
+    )
+    static let buttonHighlighted = dynamicColor(
+        light: UIColor(red: 192.0 / 255.0, green: 192.0 / 255.0, blue: 192.0 / 255.0, alpha: 1.0), // #C0C0C0
+        dark:  UIColor(red: 60.0 / 255.0,  green: 60.0 / 255.0,  blue: 66.0 / 255.0,  alpha: 1.0)  // #3C3C42
+    )
+    static let buttonTopHighlight = dynamicColor(
+        light: UIColor(red: 228.0 / 255.0, green: 228.0 / 255.0, blue: 228.0 / 255.0, alpha: 1.0), // #E4E4E4
+        dark:  UIColor(red: 62.0 / 255.0,  green: 62.0 / 255.0,  blue: 68.0 / 255.0,  alpha: 1.0)  // #3E3E44
+    )
+    static let buttonBorder = dynamicColor(
+        light: UIColor(red: 186.0 / 255.0, green: 186.0 / 255.0, blue: 186.0 / 255.0, alpha: 1.0), // #BABABA
+        dark:  UIColor(red: 66.0 / 255.0,  green: 66.0 / 255.0,  blue: 72.0 / 255.0,  alpha: 1.0)  // #424248
+    )
+    static let buttonBottomShadow = dynamicColor(
+        light: UIColor(red: 156.0 / 255.0, green: 156.0 / 255.0, blue: 156.0 / 255.0, alpha: 1.0), // #9C9C9C
+        dark:  UIColor(red: 10.0 / 255.0,  green: 10.0 / 255.0,  blue: 12.0 / 255.0,  alpha: 1.0)  // #0A0A0C
+    )
+
+    static let primaryText = dynamicColor(
+        light: UIColor(red: 26.0 / 255.0,  green: 26.0 / 255.0,  blue: 26.0 / 255.0,  alpha: 1.0), // #1A1A1A
+        dark:  UIColor(red: 240.0 / 255.0, green: 240.0 / 255.0, blue: 242.0 / 255.0, alpha: 1.0)  // #F0F0F2
+    )
+    static let secondaryText = dynamicColor(
+        light: UIColor(red: 92.0 / 255.0,  green: 92.0 / 255.0,  blue: 92.0 / 255.0,  alpha: 1.0), // #5C5C5C
+        dark:  UIColor(red: 162.0 / 255.0, green: 162.0 / 255.0, blue: 170.0 / 255.0, alpha: 1.0)  // #A2A2AA
+    )
+    static let echoTagMaroon = dynamicColor(
+        light: UIColor(red: 96.0 / 255.0,  green: 28.0 / 255.0,  blue: 28.0 / 255.0,  alpha: 1.0), // #601C1C
+        dark:  UIColor(red: 229.0 / 255.0, green: 139.0 / 255.0, blue: 139.0 / 255.0, alpha: 1.0)  // #E58B8B
+    )
+    static let accentBlue = dynamicColor(
+        light: UIColor(red: 24.0 / 255.0,  green: 102.0 / 255.0, blue: 194.0 / 255.0, alpha: 1.0), // #1866C2
+        dark:  UIColor(red: 77.0 / 255.0,  green: 163.0 / 255.0, blue: 255.0 / 255.0, alpha: 1.0)  // #4DA3FF
+    )
+    static let unreadDot = dynamicColor(
+        light: UIColor(red: 24.0 / 255.0,  green: 102.0 / 255.0, blue: 194.0 / 255.0, alpha: 1.0),
+        dark:  UIColor(red: 77.0 / 255.0,  green: 163.0 / 255.0, blue: 255.0 / 255.0, alpha: 1.0)
+    )
+    static let quoteText = dynamicColor(
+        light: UIColor(red: 40.0 / 255.0,  green: 90.0 / 255.0,  blue: 105.0 / 255.0, alpha: 1.0),
+        dark:  UIColor(red: 124.0 / 255.0, green: 197.0 / 255.0, blue: 217.0 / 255.0, alpha: 1.0)
+    )
+    static let fieldBackground = dynamicColor(
+        light: UIColor.white,
+        dark:  UIColor(red: 30.0 / 255.0,  green: 30.0 / 255.0,  blue: 33.0 / 255.0,  alpha: 1.0)
+    )
+    static let fieldBorder = dynamicColor(
+        light: UIColor(red: 198.0 / 255.0, green: 198.0 / 255.0, blue: 198.0 / 255.0, alpha: 1.0),
+        dark:  UIColor(red: 60.0 / 255.0,  green: 60.0 / 255.0,  blue: 66.0 / 255.0,  alpha: 1.0)
+    )
+    static let destructiveRed = dynamicColor(
+        light: UIColor(red: 211.0 / 255.0, green: 47.0 / 255.0,  blue: 47.0 / 255.0,  alpha: 1.0),
+        dark:  UIColor(red: 255.0 / 255.0, green: 107.0 / 255.0, blue: 107.0 / 255.0, alpha: 1.0)
+    )
+
+    // MARK: - Configured Font & Appearance Helpers
+
+    static var configuredFontSize: CGFloat {
+        if let settings = GlobalSettings.instance.settings {
+            return CGFloat(settings.fontSize)
+        }
+        return CGFloat(SettingsHelper.loadRawSettings().fontSize)
+    }
+
+    static var configuredUseFixedWidthFont: Bool {
+        if let settings = GlobalSettings.instance.settings {
+            return settings.useFixedWidthFont
+        }
+        return SettingsHelper.loadRawSettings().useFixedWidthFont
+    }
+
+    static var configuredAppearanceMode: String {
+        if let settings = GlobalSettings.instance.settings {
+            return settings.appearanceMode
+        }
+        return SettingsHelper.loadRawSettings().appearanceMode
+    }
+
+    static func messageFont(size: CGFloat? = nil) -> UIFont {
+        let pt = size ?? configuredFontSize
+        if configuredUseFixedWidthFont {
+            return UIFont(name: "Menlo-Regular", size: pt) ?? UIFont.monospacedDigitSystemFont(ofSize: pt, weight: .regular)
+        }
+        return UIFont.systemFont(ofSize: pt)
+    }
+
+    static func consoleFont(size: CGFloat? = nil) -> UIFont {
+        let pt = size ?? configuredFontSize
+        return UIFont(name: "Menlo-Regular", size: pt) ?? UIFont.monospacedDigitSystemFont(ofSize: pt, weight: .regular)
+    }
+
+    static func applyAppearance(mode: String? = nil, to targetWindow: UIWindow? = nil) {
+        guard #available(iOS 13.0, *) else { return }
+        let selected = (mode ?? configuredAppearanceMode).lowercased()
+        let style: UIUserInterfaceStyle
+        switch selected {
+        case "light":
+            style = .light
+        case "dark":
+            style = .dark
+        default:
+            style = .unspecified
+        }
+
+        if let window = targetWindow {
+            window.overrideUserInterfaceStyle = style
+        } else {
+            var updated = false
+            for scene in UIApplication.shared.connectedScenes {
+                if let windowScene = scene as? UIWindowScene {
+                    for window in windowScene.windows {
+                        window.overrideUserInterfaceStyle = style
+                        updated = true
+                    }
+                }
+            }
+            if !updated, let delegateWindow = UIApplication.shared.delegate?.window ?? nil {
+                delegateWindow.overrideUserInterfaceStyle = style
+            }
+        }
+    }
 
     // MARK: - Navigation Bar Appearance
 
@@ -79,9 +228,6 @@ enum AfterShockTheme {
         backTarget: Any? = nil,
         backAction: Selector? = nil
     ) -> AfterShockActionBarHeader {
-        if #available(iOS 13.0, *) {
-            viewController.overrideUserInterfaceStyle = .light
-        }
         viewController.navigationItem.title = ""
         viewController.navigationItem.hidesBackButton = showBack
 
@@ -141,24 +287,27 @@ enum AfterShockTheme {
     }
 }
 
-// MARK: - Navigation Controller with Light Status Bar & Edge-Swipe Back Support
+// MARK: - Navigation Controller with Adaptive Status Bar & Edge-Swipe Back Support
 
 final class AfterShockNavigationController: UINavigationController, UIGestureRecognizerDelegate {
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        if #available(iOS 13.0, *) {
-            return .darkContent
-        }
         return .default
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        if #available(iOS 13.0, *) {
-            overrideUserInterfaceStyle = .light
-        }
         AfterShockTheme.applyNavigationBarStyle(to: navigationBar)
         interactivePopGestureRecognizer?.delegate = self
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if #available(iOS 13.0, *) {
+            if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+                AfterShockTheme.applyNavigationBarStyle(to: navigationBar)
+            }
+        }
     }
 
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
@@ -186,6 +335,7 @@ final class AfterShockActionBarHeader: UIControl {
 
         if showBack {
             let chevron = UIImageView(image: AfterShockIcons.backChevronIcon())
+            chevron.tintColor = AfterShockTheme.actionBarIconTint
             chevron.contentMode = .scaleAspectFit
             chevron.translatesAutoresizingMaskIntoConstraints = false
             NSLayoutConstraint.activate([
@@ -247,7 +397,7 @@ final class AfterShockActionBarHeader: UIControl {
     }
 }
 
-// MARK: - Authentic Android Holo Light Button
+// MARK: - Authentic Android Holo Adaptive Button
 
 final class HoloButton: UIButton {
 
@@ -295,19 +445,14 @@ final class HoloButton: UIButton {
     }
 
     private func commonInit() {
-        backgroundColor = AfterShockTheme.buttonFill
         setTitleColor(AfterShockTheme.primaryText, for: .normal)
         setTitleColor(AfterShockTheme.secondaryText, for: .disabled)
         titleLabel?.font = UIFont.systemFont(ofSize: 17, weight: .regular)
         layer.cornerRadius = 2.0
         layer.borderWidth = 0.5
-        layer.borderColor = AfterShockTheme.buttonBorder.cgColor
         clipsToBounds = true
 
-        topHighlightLayer.backgroundColor = AfterShockTheme.buttonTopHighlight.cgColor
         layer.addSublayer(topHighlightLayer)
-
-        bottomShadowLayer.backgroundColor = AfterShockTheme.buttonBottomShadow.cgColor
         layer.addSublayer(bottomShadowLayer)
 
         unreadBadgeLabel.isHidden = true
@@ -323,6 +468,7 @@ final class HoloButton: UIButton {
         if #available(iOS 13.0, *) {
             spinner.style = .medium
         }
+        spinner.color = AfterShockTheme.primaryText
         spinner.hidesWhenStopped = true
         spinner.translatesAutoresizingMaskIntoConstraints = false
         addSubview(spinner)
@@ -336,6 +482,25 @@ final class HoloButton: UIButton {
             spinner.centerYAnchor.constraint(equalTo: centerYAnchor),
             spinner.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -14)
         ])
+
+        applyDynamicColors()
+    }
+
+    private func applyDynamicColors() {
+        backgroundColor = isHighlighted ? AfterShockTheme.buttonHighlighted : AfterShockTheme.buttonFill
+        layer.borderColor = AfterShockTheme.buttonBorder.cgColor
+        topHighlightLayer.backgroundColor = AfterShockTheme.buttonTopHighlight.cgColor
+        bottomShadowLayer.backgroundColor = AfterShockTheme.buttonBottomShadow.cgColor
+        spinner.color = AfterShockTheme.primaryText
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if #available(iOS 13.0, *) {
+            if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+                applyDynamicColors()
+            }
+        }
     }
 
     override func layoutSubviews() {
@@ -447,12 +612,12 @@ enum AfterShockIcons {
             path.move(to: CGPoint(x: 8.0, y: 2.0))
             path.addLine(to: CGPoint(x: 2.0, y: 9.0))
             path.addLine(to: CGPoint(x: 8.0, y: 16.0))
-            UIColor(white: 0.52, alpha: 1.0).setStroke()
+            UIColor.black.setStroke()
             path.lineWidth = 2.0
             path.lineCapStyle = .round
             path.lineJoinStyle = .round
             path.stroke()
-        }.withRenderingMode(.alwaysOriginal)
+        }.withRenderingMode(.alwaysTemplate)
     }
 
     /// Three horizontal sliders/equalizer icon matching AfterShock Android's Settings icon.

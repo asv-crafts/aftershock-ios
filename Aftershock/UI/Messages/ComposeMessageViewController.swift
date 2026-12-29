@@ -23,6 +23,7 @@ final class ComposeMessageViewController: UIViewController {
 
     private var isNetmail: Bool {
         return areaTag.uppercased() == MailStorage.netmailTag
+            || areaTag.uppercased() == MailStorage.sentNetmailTag
     }
 
     init(
@@ -31,17 +32,21 @@ final class ComposeMessageViewController: UIViewController {
         initialRecipient: AddressBookEntry? = nil,
         forwardMessage: StoredMessage? = nil
     ) {
-        self.areaTag = areaTag.uppercased()
+        let upper = areaTag.uppercased()
+        self.areaTag = (upper == MailStorage.sentNetmailTag) ? MailStorage.netmailTag : upper
         self.replyTo = replyTo
         self.initialRecipient = initialRecipient
         self.forwardMessage = forwardMessage
         super.init(nibName: nil, bundle: nil)
+        let displayArea = (self.areaTag == MailStorage.netmailTag)
+            ? NSLocalizedString("Netmail", comment: "")
+            : self.areaTag
         if forwardMessage != nil {
             self.title = NSLocalizedString("Forward", comment: "")
         } else {
             self.title = replyTo == nil
-                ? String(format: NSLocalizedString("New in %@", comment: ""), self.areaTag)
-                : String(format: NSLocalizedString("Reply in %@", comment: ""), self.areaTag)
+                ? String(format: NSLocalizedString("New in %@", comment: ""), displayArea)
+                : String(format: NSLocalizedString("Reply in %@", comment: ""), displayArea)
         }
     }
 
@@ -52,9 +57,6 @@ final class ComposeMessageViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        if #available(iOS 13.0, *) {
-            overrideUserInterfaceStyle = .light
-        }
         view.backgroundColor = AfterShockTheme.screenBackground
 
         navigationItem.leftBarButtonItem = UIBarButtonItem(
@@ -90,7 +92,27 @@ final class ComposeMessageViewController: UIViewController {
         NotificationCenter.default.removeObserver(self)
     }
 
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if #available(iOS 13.0, *) {
+            if traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) {
+                applyDynamicBorderColors()
+            }
+        }
+    }
+
+    private func applyDynamicBorderColors() {
+        let border = AfterShockTheme.fieldBorder.cgColor
+        toNameField.layer.borderColor = border
+        toAddressField.layer.borderColor = border
+        subjectField.layer.borderColor = border
+        bodyTextView.layer.borderColor = border
+    }
+
     private func setupLayout() {
+        let fontSize = AfterShockTheme.configuredFontSize
+        let editorFont = AfterShockTheme.messageFont(size: fontSize)
+
         let stack = UIStackView()
         stack.axis = .vertical
         stack.spacing = 8
@@ -102,9 +124,18 @@ final class ComposeMessageViewController: UIViewController {
         toRow.spacing = 8
         toRow.alignment = .fill
 
-        configureField(toNameField, placeholder: NSLocalizedString("To (Name)", comment: ""), keyboard: .default)
+        configureField(
+            toNameField,
+            placeholder: NSLocalizedString("To (Name)", comment: ""),
+            keyboard: .default,
+            font: editorFont,
+            fontSize: fontSize
+        )
 
-        addressBookButton.titleLabel?.font = UIFont.systemFont(ofSize: 14, weight: .regular)
+        let buttonFontSize = max(14.0, min(fontSize, 20.0))
+        addressBookButton.titleLabel?.font = UIFont.systemFont(ofSize: buttonFontSize, weight: .regular)
+        addressBookButton.titleLabel?.adjustsFontSizeToFitWidth = true
+        addressBookButton.titleLabel?.minimumScaleFactor = 0.75
         addressBookButton.contentEdgeInsets = UIEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
         addressBookButton.setContentHuggingPriority(.required, for: .horizontal)
         addressBookButton.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -119,7 +150,9 @@ final class ComposeMessageViewController: UIViewController {
             configureField(
                 toAddressField,
                 placeholder: NSLocalizedString("Destination FTN Address (e.g. 2:292/854)", comment: ""),
-                keyboard: .numbersAndPunctuation
+                keyboard: .numbersAndPunctuation,
+                font: editorFont,
+                fontSize: fontSize
             )
             toAddressField.autocapitalizationType = .none
             toAddressField.autocorrectionType = .no
@@ -127,17 +160,17 @@ final class ComposeMessageViewController: UIViewController {
         }
 
         // Row 3: Subject
-        configureField(subjectField, placeholder: NSLocalizedString("Subject", comment: ""), keyboard: .default)
+        configureField(
+            subjectField,
+            placeholder: NSLocalizedString("Subject", comment: ""),
+            keyboard: .default,
+            font: editorFont,
+            fontSize: fontSize
+        )
         stack.addArrangedSubview(subjectField)
 
         // Message body editor with Done toolbar
-        let settings = GlobalSettings.instance.settings
-        let fontSize = CGFloat(settings?.fontSize ?? SettingsHelper.DEFAULT_FONT_SIZE)
-        if settings?.useFixedWidthFont ?? false {
-            bodyTextView.font = UIFont(name: "Menlo-Regular", size: fontSize) ?? UIFont.systemFont(ofSize: fontSize)
-        } else {
-            bodyTextView.font = UIFont.systemFont(ofSize: fontSize)
-        }
+        bodyTextView.font = editorFont
         bodyTextView.backgroundColor = AfterShockTheme.fieldBackground
         bodyTextView.textColor = AfterShockTheme.primaryText
         bodyTextView.layer.borderWidth = 1.0
@@ -178,8 +211,17 @@ final class ComposeMessageViewController: UIViewController {
         ])
     }
 
-    private func configureField(_ field: UITextField, placeholder: String, keyboard: UIKeyboardType) {
-        field.placeholder = placeholder
+    private func configureField(
+        _ field: UITextField,
+        placeholder: String,
+        keyboard: UIKeyboardType,
+        font: UIFont,
+        fontSize: CGFloat
+    ) {
+        field.attributedPlaceholder = NSAttributedString(
+            string: placeholder,
+            attributes: [.foregroundColor: AfterShockTheme.secondaryText, .font: font]
+        )
         field.keyboardType = keyboard
         field.borderStyle = .none
         field.backgroundColor = AfterShockTheme.fieldBackground
@@ -189,14 +231,55 @@ final class ComposeMessageViewController: UIViewController {
         field.layer.cornerRadius = 2.0
         field.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 8, height: 1))
         field.leftViewMode = .always
-        field.font = UIFont.systemFont(ofSize: 15)
-        field.heightAnchor.constraint(equalToConstant: 36).isActive = true
+        field.font = font
+        let fieldHeight = max(36.0, ceil(fontSize * 1.65) + 12.0)
+        field.heightAnchor.constraint(equalToConstant: fieldHeight).isActive = true
     }
 
     private func prefillFields() {
         let settings = GlobalSettings.instance.settings
+        let raw = SettingsHelper.loadRawSettings()
+
+        let uplinkAddr = settings?.uplinkFtnAddress.string4D
+            ?? raw.uplinkFtnAddr.trimmingCharacters(in: .whitespacesAndNewlines)
+        let newMessageHeader = settings?.newMessageHeader ?? raw.newMessageHeader
+        let replyHeader = settings?.replyHeader ?? raw.replyHeader
+        let signature = settings?.signature ?? raw.signature
+        let tearlineSetting = settings?.tearline ?? raw.tearline
+        let originSetting = settings?.origin ?? raw.origin
+        let stationName = settings?.stationName ?? raw.stationName
+
+        var primaryAddr = settings?.primaryAddress
+        if primaryAddr == nil {
+            let firstToken = raw.ftnAddrs
+                .replacingOccurrences(of: ",", with: " ")
+                .split(whereSeparator: { $0.isWhitespace })
+                .first
+            if let token = firstToken {
+                primaryAddr = try? FTNAddress(address: String(token))
+            }
+        }
+
+        let formattedTearline = PacketProcessor.formattedTearline(tearlineSetting: tearlineSetting)
+        let formattedOrigin = PacketProcessor.formattedOriginLine(
+            originSetting: originSetting,
+            stationName: stationName,
+            address: primaryAddr
+        )
+
+        var cursorOffset: Int?
 
         if let forwarded = forwardMessage {
+            let cleanFromName = (forwarded.areaTag.uppercased() == MailStorage.netmailTag || forwarded.areaTag.uppercased() == MailStorage.sentNetmailTag)
+                ? PacketProcessor.stripParenthesizedNumbers(from: forwarded.fromName)
+                : forwarded.fromName
+            let cleanToName = (forwarded.areaTag.uppercased() == MailStorage.netmailTag || forwarded.areaTag.uppercased() == MailStorage.sentNetmailTag)
+                ? PacketProcessor.stripParenthesizedNumbers(from: forwarded.toName)
+                : forwarded.toName
+            let cleanSubject = (forwarded.areaTag.uppercased() == MailStorage.netmailTag || forwarded.areaTag.uppercased() == MailStorage.sentNetmailTag)
+                ? PacketProcessor.stripParenthesizedNumbers(from: forwarded.subject)
+                : forwarded.subject
+
             if let recipient = initialRecipient {
                 toNameField.text = recipient.name
                 if isNetmail {
@@ -205,60 +288,97 @@ final class ComposeMessageViewController: UIViewController {
             } else {
                 toNameField.text = isNetmail ? "Sysop" : "All"
                 if isNetmail {
-                    toAddressField.text = settings?.uplinkFtnAddress.string4D ?? ""
+                    toAddressField.text = uplinkAddr
                 }
             }
-            if forwarded.subject.lowercased().hasPrefix("fwd:") {
-                subjectField.text = forwarded.subject
+            if cleanSubject.lowercased().hasPrefix("fwd:") {
+                subjectField.text = cleanSubject
             } else {
-                subjectField.text = "Fwd: \(forwarded.subject)"
+                subjectField.text = "Fwd: \(cleanSubject)"
             }
 
             var lines = [String]()
             lines.append("* Forwarded from area '\(forwarded.areaTag)'")
-            lines.append("* Originally by: \(forwarded.fromName) (\(forwarded.fromAddress))")
-            lines.append("* Originally to: \(forwarded.toName)")
+            lines.append("* Originally by: \(cleanFromName) (\(forwarded.fromAddress))")
+            lines.append("* Originally to: \(cleanToName)")
             lines.append("* Original date: \(forwarded.dateString)")
             lines.append("")
-            lines.append(forwarded.body)
+            let rawForwardBody = (forwarded.areaTag.uppercased() == MailStorage.netmailTag && !forwarded.isOutbound)
+                ? PacketProcessor.stripParenthesizedNumbersInBody(forwarded.body)
+                : forwarded.body
+            let neutralizedBody = rawForwardBody
+                .components(separatedBy: "\n")
+                .map { line -> String in
+                    if line.hasPrefix("---") {
+                        return "-+-" + String(line.dropFirst(3))
+                    }
+                    if line.hasPrefix(" * Origin:") {
+                        return " + Origin:" + String(line.dropFirst(10))
+                    }
+                    return line
+                }
+                .joined(separator: "\n")
+            lines.append(neutralizedBody)
             lines.append("")
-            if let sig = settings?.signature, !sig.isEmpty {
-                lines.append(sig)
+            cursorOffset = (lines.joined(separator: "\n") as NSString).length
+            if !signature.isEmpty {
+                lines.append(signature)
             }
+            lines.append(formattedTearline)
+            lines.append(formattedOrigin)
             bodyTextView.text = lines.joined(separator: "\n")
         } else if let original = replyTo {
-            toNameField.text = original.fromName
+            let isOriginalNetmail = original.areaTag.uppercased() == MailStorage.netmailTag
+                || original.areaTag.uppercased() == MailStorage.sentNetmailTag
+            let cleanFromName = isOriginalNetmail
+                ? PacketProcessor.stripParenthesizedNumbers(from: original.fromName)
+                : original.fromName
+            let cleanToName = isOriginalNetmail
+                ? PacketProcessor.stripParenthesizedNumbers(from: original.toName)
+                : original.toName
+            let cleanSubject = isOriginalNetmail
+                ? PacketProcessor.stripParenthesizedNumbers(from: original.subject)
+                : original.subject
+
+            toNameField.text = cleanFromName
             if isNetmail {
                 toAddressField.text = original.fromAddress
             }
-            if original.subject.lowercased().hasPrefix("re:") {
-                subjectField.text = original.subject
+            if cleanSubject.lowercased().hasPrefix("re:") {
+                subjectField.text = cleanSubject
             } else {
-                subjectField.text = "Re: \(original.subject)"
+                subjectField.text = "Re: \(cleanSubject)"
             }
 
             var lines = [String]()
-            if let replyHeader = settings?.replyHeader, !replyHeader.isEmpty {
+            if !replyHeader.isEmpty {
                 let expanded = replyHeader
-                    .replacingOccurrences(of: "%from%", with: original.fromName)
-                    .replacingOccurrences(of: "%to%", with: original.toName)
+                    .replacingOccurrences(of: "%from%", with: cleanFromName)
+                    .replacingOccurrences(of: "%to%", with: cleanToName)
                     .replacingOccurrences(of: "%date%", with: original.dateString)
                 lines.append(expanded)
             } else {
-                lines.append(String(format: NSLocalizedString("Hello %@!", comment: ""), original.fromName))
+                lines.append(String(format: NSLocalizedString("Hello %@!", comment: ""), cleanFromName))
             }
             lines.append("")
 
-            let initials = extractInitials(from: original.fromName)
-            for line in original.body.components(separatedBy: "\n") {
+            let originalBody = (isOriginalNetmail && !original.isOutbound)
+                ? PacketProcessor.stripParenthesizedNumbersInBody(original.body)
+                : original.body
+            let initials = extractInitials(from: cleanFromName)
+            for line in originalBody.components(separatedBy: "\n") {
                 if line.hasPrefix("---") || line.hasPrefix(" * Origin:") { break }
                 if line.isEmpty { continue }
                 lines.append(" \(initials)> \(line)")
             }
             lines.append("")
-            if let sig = settings?.signature, !sig.isEmpty {
-                lines.append(sig)
+            cursorOffset = (lines.joined(separator: "\n") as NSString).length
+            lines.append("")
+            if !signature.isEmpty {
+                lines.append(signature)
             }
+            lines.append(formattedTearline)
+            lines.append(formattedOrigin)
             bodyTextView.text = lines.joined(separator: "\n")
         } else {
             if let recipient = initialRecipient {
@@ -269,21 +389,31 @@ final class ComposeMessageViewController: UIViewController {
             } else {
                 toNameField.text = isNetmail ? "Sysop" : "All"
                 if isNetmail {
-                    toAddressField.text = settings?.uplinkFtnAddress.string4D ?? ""
+                    toAddressField.text = uplinkAddr
                 }
             }
 
             var lines = [String]()
-            if let header = settings?.newMessageHeader, !header.isEmpty {
+            if !newMessageHeader.isEmpty {
                 let recipientName = toNameField.text ?? ""
-                lines.append(header.replacingOccurrences(of: "%to%", with: recipientName))
+                lines.append(newMessageHeader.replacingOccurrences(of: "%to%", with: recipientName))
                 lines.append("")
+                cursorOffset = (lines.joined(separator: "\n") as NSString).length
+            } else {
+                cursorOffset = 0
             }
-            if let sig = settings?.signature, !sig.isEmpty {
-                lines.append("")
-                lines.append(sig)
+            lines.append("")
+            if !signature.isEmpty {
+                lines.append(signature)
             }
+            lines.append(formattedTearline)
+            lines.append(formattedOrigin)
             bodyTextView.text = lines.joined(separator: "\n")
+        }
+
+        if let offset = cursorOffset {
+            let maxLen = (bodyTextView.text as NSString).length
+            bodyTextView.selectedRange = NSRange(location: min(offset, maxLen), length: 0)
         }
     }
 

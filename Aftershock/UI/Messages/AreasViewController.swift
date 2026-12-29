@@ -67,6 +67,13 @@ final class AreasViewController: UITableViewController, UIDocumentPickerDelegate
             object: nil
         )
 
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(reloadAreas),
+            name: GlobalSettings.settingsChangedNotification,
+            object: nil
+        )
+
         reloadAreas()
         pollStateChanged()
     }
@@ -87,7 +94,7 @@ final class AreasViewController: UITableViewController, UIDocumentPickerDelegate
             }
             return
         }
-        echoAreas = MailStorage.shared.getAreas().filter { !$0.isNetmail }
+        echoAreas = MailStorage.shared.getAreas().filter { !$0.isNetmailFolder }
         tableView.reloadData()
 
         if echoAreas.isEmpty {
@@ -290,7 +297,7 @@ final class AreasViewController: UITableViewController, UIDocumentPickerDelegate
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: EchoAreaCell.reuseIdentifier, for: indexPath) as! EchoAreaCell
         let area = echoAreas[indexPath.row]
-        let fontSize = CGFloat(GlobalSettings.instance.settings?.fontSize ?? SettingsHelper.DEFAULT_FONT_SIZE)
+        let fontSize = AfterShockTheme.configuredFontSize
         cell.configure(area: area, baseFontSize: fontSize)
         return cell
     }

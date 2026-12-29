@@ -30,7 +30,7 @@ class ConsoleLine: UITableViewCell {
         backgroundColor = AfterShockTheme.screenBackground
         contentView.backgroundColor = AfterShockTheme.screenBackground
 
-        messageLabel.font = UIFont(name: "Menlo-Regular", size: 12.5) ?? UIFont.monospacedDigitSystemFont(ofSize: 12.5, weight: .regular)
+        messageLabel.font = AfterShockTheme.consoleFont()
         messageLabel.textColor = AfterShockTheme.primaryText
         messageLabel.numberOfLines = 0
         messageLabel.lineBreakMode = .byWordWrapping
@@ -45,7 +45,8 @@ class ConsoleLine: UITableViewCell {
         ])
     }
 
-    func setText(text: String) {
+    func setText(text: String, fontSize: CGFloat = AfterShockTheme.configuredFontSize) {
+        messageLabel.font = AfterShockTheme.consoleFont(size: fontSize)
         messageLabel.text = text
     }
 }

@@ -18,7 +18,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Override point for customization after application launch.
         let dictionary = Bundle.main.infoDictionary
-        let version = (dictionary?["CFBundleShortVersionString"] as? String) ?? "1.1"
+        let version = (dictionary?["CFBundleShortVersionString"] as? String) ?? "1.2"
         Logger.instance.log(message: "AfterShock/iOS \(version)")
 
         PollScheduler.shared.registerBackgroundTask()
@@ -33,6 +33,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         if window == nil {
             window = UIWindow(frame: UIScreen.main.bounds)
         }
+        AfterShockTheme.applyAppearance(to: window)
         window?.rootViewController = navController
         window?.makeKeyAndVisible()
     }
@@ -56,6 +57,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
         // Reload application settings //
         retrieveSettings()
+        AfterShockTheme.applyAppearance(to: window)
     }
 
     func applicationWillTerminate(_ application: UIApplication) {

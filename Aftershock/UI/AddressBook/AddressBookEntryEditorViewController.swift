@@ -43,9 +43,6 @@ final class AddressBookEntryEditorViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        if #available(iOS 13.0, *) {
-            overrideUserInterfaceStyle = .light
-        }
         view.backgroundColor = AfterShockTheme.screenBackground
         tableView.backgroundColor = AfterShockTheme.screenBackground
         tableView.separatorColor = AfterShockTheme.rowSeparator
@@ -171,16 +168,15 @@ private final class AddressBookFormCell: UITableViewCell, UITextFieldDelegate {
     override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
         selectionStyle = .none
+        backgroundColor = AfterShockTheme.groupedCellBackground
+        contentView.backgroundColor = AfterShockTheme.groupedCellBackground
 
         titleLabel.font = UIFont.systemFont(ofSize: 12, weight: .semibold)
-        if #available(iOS 13.0, *) {
-            titleLabel.textColor = .secondaryLabel
-        } else {
-            titleLabel.textColor = .darkGray
-        }
+        titleLabel.textColor = AfterShockTheme.secondaryText
         titleLabel.translatesAutoresizingMaskIntoConstraints = false
 
         textField.font = UIFont.systemFont(ofSize: 16)
+        textField.textColor = AfterShockTheme.primaryText
         textField.autocorrectionType = .no
         textField.spellCheckingType = .no
         textField.clearButtonMode = .whileEditing
@@ -219,7 +215,10 @@ private final class AddressBookFormCell: UITableViewCell, UITextFieldDelegate {
     ) {
         titleLabel.text = title
         textField.text = value
-        textField.placeholder = placeholder
+        textField.attributedPlaceholder = NSAttributedString(
+            string: placeholder,
+            attributes: [.foregroundColor: AfterShockTheme.secondaryText]
+        )
         textField.keyboardType = keyboardType
         textField.autocapitalizationType = autocapitalization
         self.onChanged = onChanged

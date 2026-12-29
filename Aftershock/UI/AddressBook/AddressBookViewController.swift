@@ -66,9 +66,6 @@ final class AddressBookViewController: UITableViewController, UISearchResultsUpd
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        if #available(iOS 13.0, *) {
-            overrideUserInterfaceStyle = .light
-        }
         view.backgroundColor = AfterShockTheme.listBackground
         tableView.backgroundColor = AfterShockTheme.listBackground
         tableView.separatorColor = AfterShockTheme.rowSeparator
@@ -188,11 +185,7 @@ final class AddressBookViewController: UITableViewController, UISearchResultsUpd
             label.numberOfLines = 0
             label.textAlignment = .center
             label.font = UIFont.systemFont(ofSize: 15)
-            if #available(iOS 13.0, *) {
-                label.textColor = .secondaryLabel
-            } else {
-                label.textColor = .gray
-            }
+            label.textColor = AfterShockTheme.secondaryText
             tableView.backgroundView = label
         } else {
             tableView.backgroundView = nil
@@ -317,6 +310,12 @@ final class AddressBookViewController: UITableViewController, UISearchResultsUpd
         let cell = tableView.dequeueReusableCell(withIdentifier: "AddressBookCell")
             ?? UITableViewCell(style: .subtitle, reuseIdentifier: "AddressBookCell")
 
+        cell.backgroundColor = AfterShockTheme.listBackground
+        cell.contentView.backgroundColor = AfterShockTheme.listBackground
+        let selectedBg = UIView()
+        selectedBg.backgroundColor = AfterShockTheme.cellSelected
+        cell.selectedBackgroundView = selectedBg
+
         let entry: AddressBookEntry
         if hasQuickBossSection && indexPath.section == 0, let boss = quickBossEntry {
             entry = boss
@@ -330,6 +329,7 @@ final class AddressBookViewController: UITableViewController, UISearchResultsUpd
 
         cell.textLabel?.text = "\(entry.name) — \(entry.displayAddress)"
         cell.textLabel?.font = UIFont.systemFont(ofSize: 16, weight: .medium)
+        cell.textLabel?.textColor = AfterShockTheme.primaryText
 
         var detailParts = ["[\(badge)]"]
         if !entry.systemName.isEmpty {
@@ -339,11 +339,7 @@ final class AddressBookViewController: UITableViewController, UISearchResultsUpd
             detailParts.append(entry.notes)
         }
         cell.detailTextLabel?.text = detailParts.joined(separator: " • ")
-        if #available(iOS 13.0, *) {
-            cell.detailTextLabel?.textColor = .secondaryLabel
-        } else {
-            cell.detailTextLabel?.textColor = .gray
-        }
+        cell.detailTextLabel?.textColor = AfterShockTheme.secondaryText
         cell.accessoryType = isSelectionMode ? .none : .disclosureIndicator
         return cell
     }

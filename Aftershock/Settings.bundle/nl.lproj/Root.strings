@@ -34,6 +34,11 @@
 "Reply header" = "Koptekst antwoord";
 "Signature" = "Handtekening";
 "Appearance" = "Weergave";
+"Theme" = "Thema";
+"System Default" = "Systeemstandaard";
+"Light" = "Licht";
+"Dark" = "Donker";
 "Font size" = "Lettergrootte";
+"Use fixed-width font" = "Monospace-lettertype gebruiken";
 "Data storage" = "Gegevensopslag";
 "Max number of messages for new areas" = "Maximum aantal berichten per gebied";

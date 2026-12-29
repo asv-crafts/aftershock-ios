@@ -34,6 +34,11 @@
 "Reply header" = "Reply header";
 "Signature" = "Signature";
 "Appearance" = "Appearance";
+"Theme" = "Theme";
+"System Default" = "System Default";
+"Light" = "Light";
+"Dark" = "Dark";
 "Font size" = "Font size";
+"Use fixed-width font" = "Use fixed-width font";
 "Data storage" = "Data storage";
 "Max number of messages for new areas" = "Max number of messages for new areas";

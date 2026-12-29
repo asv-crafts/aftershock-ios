@@ -508,7 +508,7 @@ public struct FidoPacket {
             }
         }
 
-        if !msg.isNetmail, let origin = msg.originLine, !origin.isEmpty {
+        if let origin = msg.originLine, !origin.isEmpty {
             let formattedOrigin = origin.hasPrefix(" * Origin:") ? origin : " * Origin: \(origin)"
             if !bodyLines.contains(where: { $0.hasPrefix(" * Origin:") }) {
                 lines.append(formattedOrigin)

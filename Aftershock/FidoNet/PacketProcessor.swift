@@ -182,16 +182,21 @@ public class PacketProcessor {
                 let tag = msg.normalizedAreaTag
                 summary.areasTouched.insert(tag)
 
+                let rawFrom = msg.isNetmail ? PacketProcessor.stripParenthesizedNumbers(from: msg.fromName) : msg.fromName
+                let rawTo = msg.isNetmail ? PacketProcessor.stripParenthesizedNumbers(from: msg.toName) : msg.toName
+                let rawSubject = msg.isNetmail ? PacketProcessor.stripParenthesizedNumbers(from: msg.subject) : msg.subject
+                let cleanBody = msg.isNetmail ? PacketProcessor.stripParenthesizedNumbersInBody(msg.body) : msg.body
+
                 let stored = StoredMessage(
                     areaTag: tag,
-                    fromName: msg.fromName.isEmpty ? "Unknown" : msg.fromName,
-                    toName: msg.toName.isEmpty ? "All" : msg.toName,
+                    fromName: rawFrom.isEmpty ? "Unknown" : rawFrom,
+                    toName: rawTo.isEmpty ? "All" : rawTo,
                     fromAddress: msg.origAddress.string4D,
                     toAddress: msg.destAddress.string4D,
-                    subject: msg.subject.isEmpty ? "(no subject)" : msg.subject,
+                    subject: rawSubject.isEmpty ? "(no subject)" : rawSubject,
                     date: msg.date,
                     dateString: msg.dateString,
-                    body: msg.body,
+                    body: cleanBody,
                     kludges: msg.kludges,
                     msgId: msg.msgId,
                     replyId: msg.replyId,
@@ -214,6 +219,83 @@ public class PacketProcessor {
         }
     }
 
+    // MARK: - Formatting & Sanitization Helpers
+
+    /// Removes standalone numbers in parentheses (e.g. "Re(2): ...", "Subject (1)", "Sysop (2)")
+    /// that remote FidoNet nodes or mailers append to Netmail replies, while preserving non-numeric
+    /// parenthetical text and FTN addresses such as "(2:292/854)".
+    public static func stripParenthesizedNumbers(from text: String) -> String {
+        var result = text
+        if let reRegex = try? NSRegularExpression(pattern: "(?i)\\bRe[ \\t]*\\([ \\t]*\\d+[ \\t]*\\)[ \\t]*:", options: []) {
+            let range = NSRange(result.startIndex..., in: result)
+            result = reRegex.stringByReplacingMatches(in: result, options: [], range: range, withTemplate: "Re:")
+        }
+        if let numParenRegex = try? NSRegularExpression(pattern: "[ \\t]*\\([ \\t]*\\d+[ \\t]*\\)", options: []) {
+            let range = NSRange(result.startIndex..., in: result)
+            result = numParenRegex.stringByReplacingMatches(in: result, options: [], range: range, withTemplate: "")
+        }
+        while result.contains("  ") {
+            result = result.replacingOccurrences(of: "  ", with: " ")
+        }
+        return result.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Removes standalone numbers in parentheses (e.g. "(362)") from each line of a Netmail body
+    /// while preserving line breaks, leading indentation, and FTN addresses such as "(2:292/854)".
+    public static func stripParenthesizedNumbersInBody(_ body: String) -> String {
+        guard let midRegex = try? NSRegularExpression(pattern: "[ \\t]*\\([ \\t]*\\d+[ \\t]*\\)", options: []),
+              let leadRegex = try? NSRegularExpression(pattern: "^([ \\t]*)\\([ \\t]*\\d+[ \\t]*\\)[ \\t]*", options: []) else {
+            return body
+        }
+        let lines = body.components(separatedBy: "\n")
+        let cleaned = lines.map { line -> String in
+            var updated = line
+            let leadRange = NSRange(updated.startIndex..., in: updated)
+            updated = leadRegex.stringByReplacingMatches(in: updated, options: [], range: leadRange, withTemplate: "$1")
+            let midRange = NSRange(updated.startIndex..., in: updated)
+            updated = midRegex.stringByReplacingMatches(in: updated, options: [], range: midRange, withTemplate: "")
+            return updated
+        }
+        return cleaned.joined(separator: "\n")
+    }
+
+    /// Formats the FidoNet tearline (`--- ...`) from settings (falling back to AfterShock/iOS version).
+    public static func formattedTearline(
+        tearlineSetting: String?,
+        version: String = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.2"
+    ) -> String {
+        let trimmed = (tearlineSetting ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return "--- AfterShock/iOS \(version)"
+        }
+        return trimmed.hasPrefix("---") ? trimmed : "--- \(trimmed)"
+    }
+
+    /// Formats the FidoNet origin line (` * Origin: ... (zone:net/node[.point])`) from settings.
+    public static func formattedOriginLine(
+        originSetting: String?,
+        stationName: String?,
+        address: FTNAddress?
+    ) -> String {
+        let trimmedOrigin = (originSetting ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmedOrigin.hasPrefix(" * Origin:") {
+            return trimmedOrigin
+        }
+        let trimmedStation = (stationName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let originText: String
+        if !trimmedOrigin.isEmpty {
+            originText = trimmedOrigin
+        } else if !trimmedStation.isEmpty {
+            originText = trimmedStation
+        } else {
+            originText = "AfterShock/iOS"
+        }
+        if let addr = address {
+            return " * Origin: \(originText) (\(addr.string4D))"
+        }
+        return " * Origin: \(originText)"
+    }
+
     // MARK: - Outbound Packing
 
     /// Creates an outbound message, saves it to MailStorage, and packs a Type 2+ `.pkt` file
@@ -233,7 +315,9 @@ public class PacketProcessor {
         }
 
         let normalizedArea = areaTag.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        let isNetmail = normalizedArea.isEmpty || normalizedArea == MailStorage.netmailTag
+        let isNetmail = normalizedArea.isEmpty
+            || normalizedArea == MailStorage.netmailTag
+            || normalizedArea == MailStorage.sentNetmailTag
         let effectiveDest = isNetmail ? (destAddress ?? settings.uplinkFtnAddress) : settings.uplinkFtnAddress
 
         let codepage = FidoCodepage.resolve(setting: settings.codepage)
@@ -241,7 +325,7 @@ public class PacketProcessor {
         let serialHex = PacketProcessor.nextMsgIdSerialHex()
         let msgId = "\(origAddress.string4D) \(serialHex)"
 
-        let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.1"
+        let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.2"
         let pidKludge = "PID: AfterShock/iOS \(version)"
         let tzutcKludge = "TZUTC: \(FidoPacket.formatTZUTC())"
 
@@ -263,10 +347,12 @@ public class PacketProcessor {
         kludges.append(pidKludge)
         kludges.append(tzutcKludge)
 
-        let tearlineText = settings.tearline.isEmpty ? "AfterShock/iOS \(version)" : settings.tearline
-        let originText = settings.origin.isEmpty ? settings.stationName : settings.origin
-        let formattedOrigin = isNetmail ? nil : " * Origin: \(originText) (\(origAddress.string4D))"
-        let formattedTearline = "--- \(tearlineText)"
+        let formattedTearline = PacketProcessor.formattedTearline(tearlineSetting: settings.tearline, version: version)
+        let formattedOrigin = PacketProcessor.formattedOriginLine(
+            originSetting: settings.origin,
+            stationName: settings.stationName,
+            address: origAddress
+        )
 
         var attrs: FidoMessageAttributes = [.local]
         if isNetmail {
@@ -305,17 +391,27 @@ public class PacketProcessor {
         let pktFilename = "\(serialHex).pkt"
         let packetURL = try storage.writeOutboundFile(data: packetData, filename: pktFilename)
 
-        var displayBody = body
-        if !displayBody.hasSuffix("\n") && !displayBody.isEmpty {
-            displayBody += "\n"
+        let normalizedDisplayBody = body
+            .replacingOccurrences(of: "\r\n", with: "\n")
+            .replacingOccurrences(of: "\r", with: "\n")
+        let bodyLines = normalizedDisplayBody.components(separatedBy: "\n")
+        var displayBody = normalizedDisplayBody
+        if !bodyLines.contains(where: { $0.hasPrefix("---") }) {
+            if !displayBody.hasSuffix("\n") && !displayBody.isEmpty {
+                displayBody += "\n"
+            }
+            displayBody += formattedTearline
         }
-        displayBody += formattedTearline
-        if let originLine = formattedOrigin {
-            displayBody += "\n\(originLine)"
+        if !bodyLines.contains(where: { $0.hasPrefix(" * Origin:") }) {
+            if !displayBody.hasSuffix("\n") && !displayBody.isEmpty {
+                displayBody += "\n"
+            }
+            displayBody += formattedOrigin
         }
 
+        let targetStorageArea = isNetmail ? MailStorage.sentNetmailTag : normalizedArea
         let stored = StoredMessage(
-            areaTag: isNetmail ? MailStorage.netmailTag : normalizedArea,
+            areaTag: targetStorageArea,
             fromName: settings.sysopName,
             toName: toName,
             fromAddress: origAddress.string4D,
