@@ -196,3 +196,27 @@
 "Origin text must be not longer than 56 symbols" = "Origin text must be not longer than 56 symbols";
 "Tearline must be not longer than 64 symbols" = "Tearline must be not longer than 64 symbols";
 "Incorrect value of default maximum messages number" = "Incorrect value of maximum messages number for new areas";
+
+/* AfterShock Android Layout */
+"Mail" = "Mail";
+"Echoes" = "Echoes";
+"Poll uplink" = "Poll uplink";
+"More options" = "More options";
+"Clear Console" = "Clear Console";
+"Please tap the Settings icon to configure your FidoNet node and boss node" = "Please tap the Settings icon to configure your FidoNet node and boss node";
+"No echo areas yet.\nPoll your uplink or tap ⋮ to add an echo area." = "No echo areas yet.\nPoll your uplink or tap ⋮ to add an echo area.";
+"Area Description" = "Area Description";
+"Edit Area Description" = "Edit Area Description";
+"Compose" = "Compose";
+"Go to Top" = "Go to Top";
+"Go to Bottom" = "Go to Bottom";
+"Reply" = "Reply";
+"Forward" = "Forward";
+"Share" = "Share";
+"Show Kludges" = "Show Kludges";
+"Hide Kludges" = "Hide Kludges";
+"From" = "From";
+"To" = "To";
+"Subj" = "Subj";
+"Attr" = "Attr";
+"Use Fixed-Width Font" = "Use Fixed-Width Font";

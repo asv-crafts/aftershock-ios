@@ -196,3 +196,27 @@
 "Origin text must be not longer than 56 symbols" = "Origin mag niet langer zijn dan 56 tekens";
 "Tearline must be not longer than 64 symbols" = "Tearline mag niet langer zijn dan 64 tekens";
 "Incorrect value of default maximum messages number" = "Ongeldige waarde voor maximum aantal berichten";
+
+/* AfterShock Android Layout */
+"Mail" = "Mail";
+"Echoes" = "Echoes";
+"Poll uplink" = "Poll uplink";
+"More options" = "Meer opties";
+"Clear Console" = "Console wissen";
+"Please tap the Settings icon to configure your FidoNet node and boss node" = "Tik op het Instellingen-icoon om uw FidoNet-node en boss-node in te stellen";
+"No echo areas yet.\nPoll your uplink or tap ⋮ to add an echo area." = "Nog geen echogebieden.\nPoll uw uplink of tik op ⋮ om een echogebied toe te voegen.";
+"Area Description" = "Omschrijving";
+"Edit Area Description" = "Omschrijving bewerken";
+"Compose" = "Opstellen";
+"Go to Top" = "Naar boven";
+"Go to Bottom" = "Naar onderen";
+"Reply" = "Beantwoorden";
+"Forward" = "Doorsturen";
+"Share" = "Delen";
+"Show Kludges" = "Kludges tonen";
+"Hide Kludges" = "Kludges verbergen";
+"From" = "Van";
+"To" = "Aan";
+"Subj" = "Ond";
+"Attr" = "Attr";
+"Use Fixed-Width Font" = "Monospace-lettertype gebruiken";

@@ -44,3 +44,27 @@
 "Use CRAM-MD5 Authentication" = "Использовать CRAM-MD5";
 "Auto-Toss After Poll" = "Автотоссинг после опроса";
 "Connection Timeout (sec)" = "Таймаут соединения (сек)";
+
+/* AfterShock Android Layout */
+"Mail" = "Почта";
+"Echoes" = "Эхи";
+"Poll uplink" = "Опрос аплинка";
+"More options" = "Дополнительно";
+"Clear Console" = "Очистить консоль";
+"Please tap the Settings icon to configure your FidoNet node and boss node" = "Нажмите на значок настроек, чтобы указать адрес узла и босса FidoNet";
+"No echo areas yet.\nPoll your uplink or tap ⋮ to add an echo area." = "Эхоконференций пока нет.\nОпросите аплинк или нажмите ⋮, чтобы добавить эху.";
+"Area Description" = "Описание эхи";
+"Edit Area Description" = "Изменить описание";
+"Compose" = "Написать";
+"Go to Top" = "В начало";
+"Go to Bottom" = "В конец";
+"Reply" = "Ответить";
+"Forward" = "Переслать";
+"Share" = "Поделиться";
+"Show Kludges" = "Показать кладжи";
+"Hide Kludges" = "Скрыть кладжи";
+"From" = "From";
+"To" = "To";
+"Subj" = "Subj";
+"Attr" = "Attr";
+"Use Fixed-Width Font" = "Шрифт фиксированной ширины";

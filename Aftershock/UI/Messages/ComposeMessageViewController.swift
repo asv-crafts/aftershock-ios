@@ -12,26 +12,37 @@ final class ComposeMessageViewController: UIViewController {
 
     private let areaTag: String
     private let replyTo: StoredMessage?
+    private let forwardMessage: StoredMessage?
     private let initialRecipient: AddressBookEntry?
 
     private let toNameField = UITextField()
     private let toAddressField = UITextField()
     private let subjectField = UITextField()
     private let bodyTextView = UITextView()
-    private let addressBookButton = UIButton(type: .system)
+    private let addressBookButton = HoloButton(title: NSLocalizedString("Address Book", comment: ""))
 
     private var isNetmail: Bool {
         return areaTag.uppercased() == MailStorage.netmailTag
     }
 
-    init(areaTag: String, replyTo: StoredMessage?, initialRecipient: AddressBookEntry? = nil) {
+    init(
+        areaTag: String,
+        replyTo: StoredMessage?,
+        initialRecipient: AddressBookEntry? = nil,
+        forwardMessage: StoredMessage? = nil
+    ) {
         self.areaTag = areaTag.uppercased()
         self.replyTo = replyTo
         self.initialRecipient = initialRecipient
+        self.forwardMessage = forwardMessage
         super.init(nibName: nil, bundle: nil)
-        self.title = replyTo == nil
-            ? String(format: NSLocalizedString("New in %@", comment: ""), self.areaTag)
-            : String(format: NSLocalizedString("Reply in %@", comment: ""), self.areaTag)
+        if forwardMessage != nil {
+            self.title = NSLocalizedString("Forward", comment: "")
+        } else {
+            self.title = replyTo == nil
+                ? String(format: NSLocalizedString("New in %@", comment: ""), self.areaTag)
+                : String(format: NSLocalizedString("Reply in %@", comment: ""), self.areaTag)
+        }
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -42,10 +53,9 @@ final class ComposeMessageViewController: UIViewController {
         super.viewDidLoad()
 
         if #available(iOS 13.0, *) {
-            view.backgroundColor = .systemBackground
-        } else {
-            view.backgroundColor = .white
+            overrideUserInterfaceStyle = .light
         }
+        view.backgroundColor = AfterShockTheme.screenBackground
 
         navigationItem.leftBarButtonItem = UIBarButtonItem(
             barButtonSystemItem: .cancel,
@@ -94,12 +104,8 @@ final class ComposeMessageViewController: UIViewController {
 
         configureField(toNameField, placeholder: NSLocalizedString("To (Name)", comment: ""), keyboard: .default)
 
-        addressBookButton.setTitle(NSLocalizedString("Address Book", comment: ""), for: .normal)
-        addressBookButton.titleLabel?.font = UIFont.systemFont(ofSize: 14, weight: .medium)
+        addressBookButton.titleLabel?.font = UIFont.systemFont(ofSize: 14, weight: .regular)
         addressBookButton.contentEdgeInsets = UIEdgeInsets(top: 6, left: 10, bottom: 6, right: 10)
-        addressBookButton.layer.cornerRadius = 6
-        addressBookButton.layer.borderWidth = 1.0
-        addressBookButton.layer.borderColor = view.tintColor.cgColor
         addressBookButton.setContentHuggingPriority(.required, for: .horizontal)
         addressBookButton.setContentCompressionResistancePriority(.required, for: .horizontal)
         addressBookButton.addTarget(self, action: #selector(openAddressBookTapped), for: .touchUpInside)
@@ -125,16 +131,19 @@ final class ComposeMessageViewController: UIViewController {
         stack.addArrangedSubview(subjectField)
 
         // Message body editor with Done toolbar
-        let fontSize = CGFloat(GlobalSettings.instance.settings?.fontSize ?? SettingsHelper.DEFAULT_FONT_SIZE)
-        bodyTextView.font = UIFont(name: "Menlo-Regular", size: fontSize) ?? UIFont.systemFont(ofSize: fontSize)
-        bodyTextView.layer.borderWidth = 1.0 / UIScreen.main.scale
-        bodyTextView.layer.borderColor = UIColor.lightGray.cgColor
-        bodyTextView.layer.cornerRadius = 6
-        bodyTextView.textContainerInset = UIEdgeInsets(top: 8, left: 6, bottom: 8, right: 6)
-        if #available(iOS 13.0, *) {
-            bodyTextView.backgroundColor = .secondarySystemBackground
-            bodyTextView.textColor = .label
+        let settings = GlobalSettings.instance.settings
+        let fontSize = CGFloat(settings?.fontSize ?? SettingsHelper.DEFAULT_FONT_SIZE)
+        if settings?.useFixedWidthFont ?? false {
+            bodyTextView.font = UIFont(name: "Menlo-Regular", size: fontSize) ?? UIFont.systemFont(ofSize: fontSize)
+        } else {
+            bodyTextView.font = UIFont.systemFont(ofSize: fontSize)
         }
+        bodyTextView.backgroundColor = AfterShockTheme.fieldBackground
+        bodyTextView.textColor = AfterShockTheme.primaryText
+        bodyTextView.layer.borderWidth = 1.0
+        bodyTextView.layer.borderColor = AfterShockTheme.fieldBorder.cgColor
+        bodyTextView.layer.cornerRadius = 2.0
+        bodyTextView.textContainerInset = UIEdgeInsets(top: 8, left: 6, bottom: 8, right: 6)
         bodyTextView.translatesAutoresizingMaskIntoConstraints = false
 
         let kbToolbar = UIToolbar()
@@ -158,21 +167,28 @@ final class ComposeMessageViewController: UIViewController {
 
         let guide = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
-            stack.topAnchor.constraint(equalTo: guide.topAnchor, constant: 12),
-            stack.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 14),
-            stack.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -14),
+            stack.topAnchor.constraint(equalTo: guide.topAnchor, constant: 10),
+            stack.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 12),
+            stack.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -12),
 
-            bodyTextView.topAnchor.constraint(equalTo: stack.bottomAnchor, constant: 12),
-            bodyTextView.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 14),
-            bodyTextView.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -14),
-            bodyTextView.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -12)
+            bodyTextView.topAnchor.constraint(equalTo: stack.bottomAnchor, constant: 10),
+            bodyTextView.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 12),
+            bodyTextView.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -12),
+            bodyTextView.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -10)
         ])
     }
 
     private func configureField(_ field: UITextField, placeholder: String, keyboard: UIKeyboardType) {
         field.placeholder = placeholder
         field.keyboardType = keyboard
-        field.borderStyle = .roundedRect
+        field.borderStyle = .none
+        field.backgroundColor = AfterShockTheme.fieldBackground
+        field.textColor = AfterShockTheme.primaryText
+        field.layer.borderWidth = 1.0
+        field.layer.borderColor = AfterShockTheme.fieldBorder.cgColor
+        field.layer.cornerRadius = 2.0
+        field.leftView = UIView(frame: CGRect(x: 0, y: 0, width: 8, height: 1))
+        field.leftViewMode = .always
         field.font = UIFont.systemFont(ofSize: 15)
         field.heightAnchor.constraint(equalToConstant: 36).isActive = true
     }
@@ -180,7 +196,37 @@ final class ComposeMessageViewController: UIViewController {
     private func prefillFields() {
         let settings = GlobalSettings.instance.settings
 
-        if let original = replyTo {
+        if let forwarded = forwardMessage {
+            if let recipient = initialRecipient {
+                toNameField.text = recipient.name
+                if isNetmail {
+                    toAddressField.text = recipient.displayAddress
+                }
+            } else {
+                toNameField.text = isNetmail ? "Sysop" : "All"
+                if isNetmail {
+                    toAddressField.text = settings?.uplinkFtnAddress.string4D ?? ""
+                }
+            }
+            if forwarded.subject.lowercased().hasPrefix("fwd:") {
+                subjectField.text = forwarded.subject
+            } else {
+                subjectField.text = "Fwd: \(forwarded.subject)"
+            }
+
+            var lines = [String]()
+            lines.append("* Forwarded from area '\(forwarded.areaTag)'")
+            lines.append("* Originally by: \(forwarded.fromName) (\(forwarded.fromAddress))")
+            lines.append("* Originally to: \(forwarded.toName)")
+            lines.append("* Original date: \(forwarded.dateString)")
+            lines.append("")
+            lines.append(forwarded.body)
+            lines.append("")
+            if let sig = settings?.signature, !sig.isEmpty {
+                lines.append(sig)
+            }
+            bodyTextView.text = lines.joined(separator: "\n")
+        } else if let original = replyTo {
             toNameField.text = original.fromName
             if isNetmail {
                 toAddressField.text = original.fromAddress
@@ -258,7 +304,7 @@ final class ComposeMessageViewController: UIViewController {
                 self.toAddressField.text = entry.displayAddress
             }
         }))
-        let nav = UINavigationController(rootViewController: picker)
+        let nav = AfterShockNavigationController(rootViewController: picker)
         present(nav, animated: true, completion: nil)
     }
 

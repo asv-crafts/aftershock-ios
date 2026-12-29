@@ -31,7 +31,9 @@ public class GlobalSettings {
                 loadedSettings = newSettings
                 loadedSettigsTimeStamp = defaultsSettingTimestamp
             }
-            NotificationCenter.default.post(name: GlobalSettings.settingsChangedNotification, object: nil)
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: GlobalSettings.settingsChangedNotification, object: nil)
+            }
         }
         get {
             return accessQueue.sync {

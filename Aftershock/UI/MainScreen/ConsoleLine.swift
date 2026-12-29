@@ -1,5 +1,5 @@
 //
-//  ConsoleCell.swift
+//  ConsoleLine.swift
 //  Aftershock
 //
 //  Created by Anatoly Vdovichev on 20/04/2019.
@@ -11,20 +11,41 @@ import UIKit
 
 class ConsoleLine: UITableViewCell {
 
-    @IBOutlet weak var lineText: UILabel!
+    static let reuseIdentifier = "ConsoleLine"
 
-    override func awakeFromNib() {
-        super.awakeFromNib()
+    private let messageLabel = UILabel()
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+        setupViews()
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        super.init(coder: aDecoder)
+        setupViews()
+    }
+
+    private func setupViews() {
         selectionStyle = .none
-        lineText.font = UIFont(name: "Menlo-Regular", size: 12) ?? UIFont.systemFont(ofSize: 12)
-        if #available(iOS 13.0, *) {
-            backgroundColor = .systemBackground
-            contentView.backgroundColor = .systemBackground
-            lineText.textColor = .label
-        }
+        backgroundColor = AfterShockTheme.screenBackground
+        contentView.backgroundColor = AfterShockTheme.screenBackground
+
+        messageLabel.font = UIFont(name: "Menlo-Regular", size: 12.5) ?? UIFont.monospacedDigitSystemFont(ofSize: 12.5, weight: .regular)
+        messageLabel.textColor = AfterShockTheme.primaryText
+        messageLabel.numberOfLines = 0
+        messageLabel.lineBreakMode = .byWordWrapping
+        messageLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        contentView.addSubview(messageLabel)
+        NSLayoutConstraint.activate([
+            messageLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 1.5),
+            messageLabel.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -1.5),
+            messageLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 10),
+            messageLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -10)
+        ])
     }
 
     func setText(text: String) {
-        lineText.text = text
+        messageLabel.text = text
     }
 }

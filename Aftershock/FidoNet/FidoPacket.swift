@@ -762,7 +762,7 @@ public struct FidoPacket {
     }
 
     private static func readNullTerminated(_ data: Data, from cursor: inout Int) -> Data? {
-        guard cursor <= data.count else { return nil }
+        guard cursor >= 0, cursor < data.count else { return nil }
         let startIdx = data.startIndex + cursor
         if let nulIndex = data[startIdx...].firstIndex(of: 0x00) {
             let result = data.subdata(in: startIdx..<nulIndex)

@@ -18,67 +18,22 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Override point for customization after application launch.
         let dictionary = Bundle.main.infoDictionary
-        let version = (dictionary?["CFBundleShortVersionString"] as? String) ?? "1.0"
+        let version = (dictionary?["CFBundleShortVersionString"] as? String) ?? "1.1"
         Logger.instance.log(message: "AfterShock/iOS \(version)")
 
         PollScheduler.shared.registerBackgroundTask()
-        setupRootTabBar()
+        setupRootNavigation()
         return true
     }
 
-    private func setupRootTabBar() {
-        let mainVC: MainViewController
-        if let existing = window?.rootViewController as? MainViewController {
-            mainVC = existing
-        } else {
-            let storyboard = UIStoryboard(name: "Main", bundle: nil)
-            if let loaded = storyboard.instantiateInitialViewController() as? MainViewController {
-                mainVC = loaded
-            } else {
-                mainVC = MainViewController()
-            }
-        }
-
-        let consoleNav = UINavigationController(rootViewController: mainVC)
-        let areasNav = UINavigationController(rootViewController: AreasViewController())
-        let addressBookNav = UINavigationController(rootViewController: AddressBookViewController(mode: .manage))
-        let settingsNav = UINavigationController(rootViewController: SettingsViewController())
-
-        if #available(iOS 13.0, *) {
-            consoleNav.tabBarItem = UITabBarItem(
-                title: NSLocalizedString("Console", comment: ""),
-                image: UIImage(systemName: "terminal"),
-                tag: 0
-            )
-            areasNav.tabBarItem = UITabBarItem(
-                title: NSLocalizedString("Areas", comment: ""),
-                image: UIImage(systemName: "tray.full"),
-                tag: 1
-            )
-            addressBookNav.tabBarItem = UITabBarItem(
-                title: NSLocalizedString("Address Book", comment: ""),
-                image: UIImage(systemName: "book"),
-                tag: 2
-            )
-            settingsNav.tabBarItem = UITabBarItem(
-                title: NSLocalizedString("Settings", comment: ""),
-                image: UIImage(systemName: "gear"),
-                tag: 3
-            )
-        } else {
-            consoleNav.tabBarItem = UITabBarItem(title: NSLocalizedString("Console", comment: ""), image: nil, tag: 0)
-            areasNav.tabBarItem = UITabBarItem(title: NSLocalizedString("Areas", comment: ""), image: nil, tag: 1)
-            addressBookNav.tabBarItem = UITabBarItem(title: NSLocalizedString("Address Book", comment: ""), image: nil, tag: 2)
-            settingsNav.tabBarItem = UITabBarItem(title: NSLocalizedString("Settings", comment: ""), image: nil, tag: 3)
-        }
-
-        let tabBarController = UITabBarController()
-        tabBarController.viewControllers = [consoleNav, areasNav, addressBookNav, settingsNav]
+    private func setupRootNavigation() {
+        let mainVC = MainViewController()
+        let navController = AfterShockNavigationController(rootViewController: mainVC)
 
         if window == nil {
             window = UIWindow(frame: UIScreen.main.bounds)
         }
-        window?.rootViewController = tabBarController
+        window?.rootViewController = navController
         window?.makeKeyAndVisible()
     }
 
@@ -164,7 +119,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         } catch let settingsError as SettingsHelper.SettingsError {
             Logger.instance.log(message: SettingsHelper.getErrorMessage(error: settingsError))
             Logger.instance.log(message: NSLocalizedString(
-                "Please open the Settings tab to configure your FidoNet node and boss node",
+                "Please tap the Settings icon to configure your FidoNet node and boss node",
                 comment: ""))
             PollScheduler.shared.refreshSchedule()
         } catch {

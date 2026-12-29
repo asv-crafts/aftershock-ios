@@ -27,7 +27,7 @@ public class Logger {
         data = Queue()
     }
 
-    /// count of messages in the log
+    /// Count of messages in the log
     public var count: Int {
         var result = 0
         accessQueue.sync {
@@ -36,22 +36,40 @@ public class Logger {
         return result
     }
 
+    /// Returns a thread-safe snapshot of all messages currently in the log.
+    public func snapshot() -> [LogMessage] {
+        return accessQueue.sync {
+            var items = [LogMessage]()
+            let total = data.count
+            items.reserveCapacity(total)
+            for idx in 0..<total {
+                if let msg = data[idx] {
+                    items.append(msg)
+                }
+            }
+            return items
+        }
+    }
+
     /// Put a message to the log
     public func log(message: String) {
         accessQueue.async {
             // put message to storage //
             self.data.enqueue(LogMessage(timestamp: Date().timeIntervalSince1970,
-                                    message: message))
+                                         message: message))
 
             // drop old messages keeping amount of data within defined capacity
             while self.data.count > Logger.CAPACITY {
                 _ = self.data.dequeue()
             }
 
-            // send notification that log has been changed //
-            let notification = Notification(
-                name: Notification.Name(Logger.NOTIFICATION_KEY))
-            NotificationCenter.default.post(notification)
+            // Always post UI log updates on the main queue
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(
+                    name: Notification.Name(Logger.NOTIFICATION_KEY),
+                    object: nil
+                )
+            }
         }
     }
 
@@ -59,9 +77,12 @@ public class Logger {
     public func clear() {
         accessQueue.async {
             self.data.removeAll()
-            let notification = Notification(
-                name: Notification.Name(Logger.NOTIFICATION_KEY))
-            NotificationCenter.default.post(notification)
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(
+                    name: Notification.Name(Logger.NOTIFICATION_KEY),
+                    object: nil
+                )
+            }
         }
     }
 

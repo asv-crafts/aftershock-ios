@@ -252,6 +252,7 @@ jobs:
           set -euo pipefail
           TAG="${GITHUB_REF_NAME}"
           VERSION="${{ steps.meta.outputs.version }}"
+          BUILD_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" Aftershock/Info.plist)
           IPA_PATH="${{ env.ipa_path }}"
           IPA_NAME="${{ env.ipa_name }}"
           IPA_SIZE=$(stat -f%z "${IPA_PATH}")
@@ -264,7 +265,7 @@ jobs:
           git checkout master
           git pull --ff-only origin master
 
-          IPA_SIZE="${IPA_SIZE}" IPA_SHA256="${IPA_SHA256}" VERSION="${VERSION}" \
+          IPA_SIZE="${IPA_SIZE}" IPA_SHA256="${IPA_SHA256}" VERSION="${VERSION}" BUILD_VERSION="${BUILD_VERSION}" \
           DOWNLOAD_URL="${DOWNLOAD_URL}" NOW_ISO="${NOW_ISO}" RELEASE_NOTES="${RELEASE_NOTES}" \
           python3 - <<'PY'
           import json, os
@@ -274,7 +275,7 @@ jobs:
 
           entry = {
               "version": os.environ["VERSION"],
-              "buildVersion": "1",
+              "buildVersion": os.environ.get("BUILD_VERSION", "1"),
               "date": os.environ["NOW_ISO"],
               "localizedDescription": os.environ["RELEASE_NOTES"].strip() or f"AfterShock iOS {os.environ['VERSION']}",
               "downloadURL": os.environ["DOWNLOAD_URL"],

@@ -32,8 +32,19 @@ final class ScheduledPollTimesViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
+        view.backgroundColor = AfterShockTheme.screenBackground
+        tableView.backgroundColor = AfterShockTheme.screenBackground
+        tableView.separatorColor = AfterShockTheme.rowSeparator
+
+        AfterShockTheme.configureActionBar(
+            for: self,
+            title: NSLocalizedString("Scheduled Poll Times", comment: ""),
+            showBack: true
+        )
+
         navigationItem.rightBarButtonItem = UIBarButtonItem(
-            barButtonSystemItem: .add,
+            image: AfterShockIcons.addIcon(),
+            style: .plain,
             target: self,
             action: #selector(addTimeTapped)
         )
@@ -47,7 +58,7 @@ final class ScheduledPollTimesViewController: UITableViewController {
             self.times = Array(Set(self.times + [chosen])).sorted()
             self.notifyAndReload()
         }
-        let nav = UINavigationController(rootViewController: pickerVC)
+        let nav = AfterShockNavigationController(rootViewController: pickerVC)
         present(nav, animated: true, completion: nil)
     }
 
@@ -61,7 +72,7 @@ final class ScheduledPollTimesViewController: UITableViewController {
             self.times = Array(Set(updated)).sorted()
             self.notifyAndReload()
         }
-        let nav = UINavigationController(rootViewController: pickerVC)
+        let nav = AfterShockNavigationController(rootViewController: pickerVC)
         present(nav, animated: true, completion: nil)
     }
 
@@ -208,10 +219,9 @@ private final class PollTimePickerViewController: UIViewController {
         super.viewDidLoad()
 
         if #available(iOS 13.0, *) {
-            view.backgroundColor = .systemBackground
-        } else {
-            view.backgroundColor = .white
+            overrideUserInterfaceStyle = .light
         }
+        view.backgroundColor = AfterShockTheme.screenBackground
 
         navigationItem.leftBarButtonItem = UIBarButtonItem(
             barButtonSystemItem: .cancel,

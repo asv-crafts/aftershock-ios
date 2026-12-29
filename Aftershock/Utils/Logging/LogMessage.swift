@@ -10,9 +10,10 @@ import Foundation
 
 public class LogMessage {
 
+    private static let formatterLock = NSLock()
     private static let timeFormatter: DateFormatter = {
         let formatter = DateFormatter()
-        formatter.dateFormat = "HH:mm:ss"
+        formatter.dateFormat = "dd MMM HH:mm:ss"
         return formatter
     }()
 
@@ -20,8 +21,10 @@ public class LogMessage {
     public let text: String
 
     public var formattedLine: String {
+        LogMessage.formatterLock.lock()
         let timeStr = LogMessage.timeFormatter.string(from: Date(timeIntervalSince1970: timestamp))
-        return "[\(timeStr)] \(text)"
+        LogMessage.formatterLock.unlock()
+        return "\(timeStr) \(text)"
     }
 
     init(timestamp: TimeInterval, message: String) {
