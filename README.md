@@ -34,7 +34,7 @@ This repository includes [`.github/workflows/build-ipa.yml`](.github/workflows/b
      - `signed` — builds a signed `.ipa` using the repository secrets below.
    - **Run tests**: `true` (default) to run XCTest unit tests on iOS Simulator first.
    - **Runner**: `macos-26-intel` (default), or optionally another macOS runner image.
-3. When the workflow completes, download the `.ipa` from the **Artifacts** section of the workflow run (pushing a tag like `v1.0.0` also attaches the `.ipa` to a GitHub Release automatically).
+3. When the workflow completes, the `.ipa` is automatically published as a new entry in the repository's **Releases** section (and also available in the workflow run's **Artifacts**; `Release` builds on `master`/`main` or `v*` tags also update `apps.json` for BariStore automatically).
 
 ### Optional Secrets for Signed IPA Builds (`signing_mode: signed`)
 

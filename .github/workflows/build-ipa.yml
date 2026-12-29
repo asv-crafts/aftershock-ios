@@ -66,12 +66,14 @@ jobs:
         run: |
           xcodebuild -version
           VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Aftershock/Info.plist)
+          BUILD_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" Aftershock/Info.plist)
           CONFIG="${{ inputs.configuration || 'Release' }}"
           SIGNING="${{ inputs.signing_mode || 'unsigned' }}"
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "build_version=${BUILD_VERSION}" >> "$GITHUB_OUTPUT"
           echo "configuration=${CONFIG}" >> "$GITHUB_OUTPUT"
           echo "signing_mode=${SIGNING}" >> "$GITHUB_OUTPUT"
-          echo "Building Aftershock v${VERSION} (${CONFIG}, ${SIGNING})"
+          echo "Building Aftershock v${VERSION} (${BUILD_VERSION}, ${CONFIG}, ${SIGNING})"
 
       - name: Run unit tests on iOS Simulator
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}
@@ -230,29 +232,119 @@ jobs:
           path: ${{ env.ipa_path }}
           retention-days: 30
 
-      - name: Publish IPA to GitHub Release (on v* tags)
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" "${{ env.ipa_path }}" --clobber
-          else
-            gh release create "${TAG}" "${{ env.ipa_path }}" \
-              --title "AfterShock iOS ${TAG}" \
-              --notes "Automated iOS IPA build for AfterShock (${TAG})."
-          fi
-
-      - name: Update BariStore apps.json with built IPA size and SHA-256 (on v* tags)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish IPA to GitHub Release
+        id: release
+        if: ${{ github.event_name != 'pull_request' }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG="${GITHUB_REF_NAME}"
           VERSION="${{ steps.meta.outputs.version }}"
-          BUILD_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" Aftershock/Info.plist)
+          BUILD_VERSION="${{ steps.meta.outputs.build_version }}"
+          CONFIG="${{ steps.meta.outputs.configuration }}"
+          SIGNING="${{ steps.meta.outputs.signing_mode }}"
+          IPA_PATH="${{ env.ipa_path }}"
+          SHORT_SHA="${GITHUB_SHA:0:7}"
+
+          tag_or_release_exists() {
+            local candidate="$1"
+            if gh release view "${candidate}" >/dev/null 2>&1; then
+              return 0
+            fi
+            if [ -n "$(git ls-remote --tags origin "refs/tags/${candidate}")" ]; then
+              return 0
+            fi
+            return 1
+          }
+
+          pick_unique_tag() {
+            local base="$1"
+            if ! tag_or_release_exists "${base}"; then
+              echo "${base}"
+              return
+            fi
+            local candidate="${base}-build.${GITHUB_RUN_NUMBER}"
+            if ! tag_or_release_exists "${candidate}"; then
+              echo "${candidate}"
+              return
+            fi
+            candidate="${base}-build.${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}"
+            if ! tag_or_release_exists "${candidate}"; then
+              echo "${candidate}"
+              return
+            fi
+            echo "${base}-build.${GITHUB_RUN_NUMBER}-$(date -u +%Y%m%d%H%M%S)"
+          }
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            BASE_TAG="${GITHUB_REF_NAME}"
+            if gh release view "${BASE_TAG}" >/dev/null 2>&1; then
+              HAS_IPA=$(gh release view "${BASE_TAG}" --json assets --jq '[.assets[].name | select(endswith(".ipa"))] | length')
+              if [ "${HAS_IPA}" -eq 0 ]; then
+                gh release upload "${BASE_TAG}" "${IPA_PATH}" --clobber
+                echo "tag=${BASE_TAG}" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              RELEASE_TAG=$(pick_unique_tag "${BASE_TAG}")
+            else
+              RELEASE_TAG="${BASE_TAG}"
+            fi
+          else
+            if [ "${CONFIG}" = "Release" ] && { [[ "${GITHUB_REF}" == "refs/heads/master" ]] || [[ "${GITHUB_REF}" == "refs/heads/main" ]]; }; then
+              BASE_TAG="v${VERSION}"
+            elif [ "${CONFIG}" != "Release" ]; then
+              CONFIG_LOWER=$(printf '%s' "${CONFIG}" | tr '[:upper:]' '[:lower:]')
+              BASE_TAG="v${VERSION}-${CONFIG_LOWER}"
+            else
+              BASE_TAG="v${VERSION}-pre"
+            fi
+            RELEASE_TAG=$(pick_unique_tag "${BASE_TAG}")
+          fi
+
+          if [ "${RELEASE_TAG}" = "v${VERSION}" ]; then
+            RELEASE_TITLE="AfterShock iOS ${RELEASE_TAG}"
+          else
+            RELEASE_TITLE="AfterShock iOS ${RELEASE_TAG} (${CONFIG}, ${SIGNING})"
+          fi
+
+          NOTES=$(printf 'Automated iOS IPA build for AfterShock **v%s** (build %s).\n\n- **Tag**: `%s`\n- **Configuration**: `%s`\n- **Signing**: `%s`\n- **Commit**: `%s`\n' \
+            "${VERSION}" "${BUILD_VERSION}" "${RELEASE_TAG}" "${CONFIG}" "${SIGNING}" "${SHORT_SHA}")
+
+          if [ "${CONFIG}" != "Release" ] || { [[ "${GITHUB_REF}" != "refs/heads/master" ]] && [[ "${GITHUB_REF}" != "refs/heads/main" ]] && [[ "${GITHUB_REF}" != refs/tags/v* ]]; }; then
+            RELEASE_FLAG="--prerelease"
+          else
+            RELEASE_FLAG="--latest"
+          fi
+
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]] && [ "${RELEASE_TAG}" = "${GITHUB_REF_NAME}" ]; then
+            gh release create "${RELEASE_TAG}" "${IPA_PATH}" \
+              --title "${RELEASE_TITLE}" \
+              --notes "${NOTES}" \
+              --generate-notes \
+              "${RELEASE_FLAG}"
+          else
+            gh release create "${RELEASE_TAG}" "${IPA_PATH}" \
+              --target "${GITHUB_SHA}" \
+              --title "${RELEASE_TITLE}" \
+              --notes "${NOTES}" \
+              --generate-notes \
+              "${RELEASE_FLAG}"
+          fi
+
+          echo "tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Update BariStore apps.json with built IPA size and SHA-256
+        if: >-
+          steps.release.outputs.tag != '' &&
+          steps.meta.outputs.configuration == 'Release' &&
+          (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.release.outputs.tag }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          BUILD_VERSION="${{ steps.meta.outputs.build_version }}"
           IPA_PATH="${{ env.ipa_path }}"
           IPA_NAME="${{ env.ipa_name }}"
           IPA_SIZE=$(stat -f%z "${IPA_PATH}")
@@ -260,10 +352,10 @@ jobs:
           DOWNLOAD_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/${IPA_NAME}"
           NOW_ISO=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           RELEASE_NOTES=$(gh release view "${TAG}" --json body --jq '.body' 2>/dev/null || echo "AfterShock iOS ${VERSION}")
+          DEFAULT_BRANCH="${{ github.event.repository.default_branch || 'master' }}"
 
-          git fetch origin master
-          git checkout master
-          git pull --ff-only origin master
+          git fetch origin "${DEFAULT_BRANCH}"
+          git checkout -B "${DEFAULT_BRANCH}" "origin/${DEFAULT_BRANCH}"
 
           IPA_SIZE="${IPA_SIZE}" IPA_SHA256="${IPA_SHA256}" VERSION="${VERSION}" BUILD_VERSION="${BUILD_VERSION}" \
           DOWNLOAD_URL="${DOWNLOAD_URL}" NOW_ISO="${NOW_ISO}" RELEASE_NOTES="${RELEASE_NOTES}" \
@@ -300,5 +392,5 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add apps.json
             git commit -m "Update apps.json for ${TAG} [skip ci]"
-            git push origin master
+            git push origin "${DEFAULT_BRANCH}"
           fi
