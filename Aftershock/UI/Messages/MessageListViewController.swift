@@ -2,7 +2,8 @@
 //  MessageListViewController.swift
 //  Aftershock
 //
-//  Displays messages in a FidoNet Netmail or Echomail area.
+//  Displays messages in a FidoNet Netmail or Echomail area in the AfterShock Android
+//  Holo Light style, with chronological numbering (1..N) and automatic jump to unread.
 //
 
 import UIKit
@@ -11,11 +12,15 @@ final class MessageListViewController: UITableViewController {
 
     private let areaTag: String
     private var messages: [StoredMessage] = []
+    private var didInitialScroll = false
+
+    private var isNetmail: Bool {
+        return areaTag.uppercased() == MailStorage.netmailTag
+    }
 
     init(areaTag: String) {
-        self.areaTag = areaTag
+        self.areaTag = areaTag.uppercased()
         super.init(style: .plain)
-        self.title = areaTag
     }
 
     required init?(coder aDecoder: NSCoder) {
@@ -25,18 +30,36 @@ final class MessageListViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
+        view.backgroundColor = AfterShockTheme.listBackground
+        tableView.backgroundColor = AfterShockTheme.listBackground
+        tableView.separatorColor = AfterShockTheme.rowSeparator
+        tableView.separatorInset = .zero
+        tableView.layoutMargins = .zero
+        tableView.tableFooterView = UIView()
+        tableView.rowHeight = UITableView.automaticDimension
+        tableView.estimatedRowHeight = 64
+        tableView.register(MessageListCell.self, forCellReuseIdentifier: MessageListCell.reuseIdentifier)
+
+        let displayTitle = isNetmail ? NSLocalizedString("Mail", comment: "") : areaTag
+        AfterShockTheme.configureActionBar(for: self, title: displayTitle, showBack: true)
+
+        let overflowItem = UIBarButtonItem(
+            image: AfterShockIcons.overflowMenuIcon(),
+            style: .plain,
+            target: self,
+            action: #selector(overflowTapped)
+        )
+        overflowItem.accessibilityLabel = NSLocalizedString("More options", comment: "")
+
         let composeItem = UIBarButtonItem(
-            barButtonSystemItem: .compose,
+            image: AfterShockIcons.composeIcon(),
+            style: .plain,
             target: self,
             action: #selector(composeTapped)
         )
-        let readAllItem = UIBarButtonItem(
-            title: NSLocalizedString("Read All", comment: ""),
-            style: .plain,
-            target: self,
-            action: #selector(markAllReadTapped)
-        )
-        navigationItem.rightBarButtonItems = [composeItem, readAllItem]
+        composeItem.accessibilityLabel = NSLocalizedString("Compose", comment: "")
+
+        navigationItem.rightBarButtonItems = [overflowItem, composeItem]
 
         NotificationCenter.default.addObserver(
             self,
@@ -56,8 +79,23 @@ final class MessageListViewController: UITableViewController {
         reloadMessages()
     }
 
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if !didInitialScroll && !messages.isEmpty {
+            didInitialScroll = true
+            let targetIndex = messages.firstIndex(where: { !$0.isRead }) ?? (messages.count - 1)
+            tableView.scrollToRow(at: IndexPath(row: targetIndex, section: 0), at: .middle, animated: false)
+        }
+    }
+
     @objc private func reloadMessages() {
-        messages = MailStorage.shared.getMessages(inArea: areaTag).reversed()
+        if !Thread.isMainThread {
+            DispatchQueue.main.async { [weak self] in
+                self?.reloadMessages()
+            }
+            return
+        }
+        messages = MailStorage.shared.getMessages(inArea: areaTag)
         tableView.reloadData()
 
         if messages.isEmpty {
@@ -66,11 +104,7 @@ final class MessageListViewController: UITableViewController {
             label.numberOfLines = 0
             label.textAlignment = .center
             label.font = UIFont.systemFont(ofSize: 15)
-            if #available(iOS 13.0, *) {
-                label.textColor = .secondaryLabel
-            } else {
-                label.textColor = .gray
-            }
+            label.textColor = AfterShockTheme.secondaryText
             tableView.backgroundView = label
         } else {
             tableView.backgroundView = nil
@@ -79,13 +113,38 @@ final class MessageListViewController: UITableViewController {
 
     @objc private func composeTapped() {
         let composeVC = ComposeMessageViewController(areaTag: areaTag, replyTo: nil)
-        let nav = UINavigationController(rootViewController: composeVC)
+        let nav = AfterShockNavigationController(rootViewController: composeVC)
         present(nav, animated: true, completion: nil)
     }
 
-    @objc private func markAllReadTapped() {
-        MailStorage.shared.markAllRead(inArea: areaTag)
-        reloadMessages()
+    @objc private func overflowTapped() {
+        let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        sheet.addAction(UIAlertAction(title: NSLocalizedString("Read All", comment: ""), style: .default, handler: { [weak self] _ in
+            guard let self = self else { return }
+            MailStorage.shared.markAllRead(inArea: self.areaTag)
+            self.reloadMessages()
+        }))
+        if !messages.isEmpty {
+            sheet.addAction(UIAlertAction(title: NSLocalizedString("Go to Top", comment: ""), style: .default, handler: { [weak self] _ in
+                self?.tableView.scrollToRow(at: IndexPath(row: 0, section: 0), at: .top, animated: true)
+            }))
+            sheet.addAction(UIAlertAction(title: NSLocalizedString("Go to Bottom", comment: ""), style: .default, handler: { [weak self] _ in
+                guard let self = self, !self.messages.isEmpty else { return }
+                self.tableView.scrollToRow(at: IndexPath(row: self.messages.count - 1, section: 0), at: .bottom, animated: true)
+            }))
+        }
+        if isNetmail {
+            sheet.addAction(UIAlertAction(title: NSLocalizedString("Address Book", comment: ""), style: .default, handler: { [weak self] _ in
+                let abVC = AddressBookViewController(mode: .manage)
+                self?.navigationController?.pushViewController(abVC, animated: true)
+            }))
+        }
+        sheet.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel, handler: nil))
+
+        if let popover = sheet.popoverPresentationController {
+            popover.barButtonItem = navigationItem.rightBarButtonItems?.first
+        }
+        present(sheet, animated: true, completion: nil)
     }
 
     // MARK: - UITableViewDataSource & Delegate
@@ -95,36 +154,15 @@ final class MessageListViewController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: "MessageCell")
-            ?? UITableViewCell(style: .subtitle, reuseIdentifier: "MessageCell")
+        let cell = tableView.dequeueReusableCell(withIdentifier: MessageListCell.reuseIdentifier, for: indexPath) as! MessageListCell
         let msg = messages[indexPath.row]
-
-        let prefix: String
-        if msg.isOutbound {
-            prefix = msg.isSent
-                ? NSLocalizedString("[Sent] ", comment: "")
-                : NSLocalizedString("[Outbox] ", comment: "")
-        } else if !msg.isRead {
-            prefix = "● "
-        } else {
-            prefix = ""
-        }
-
-        cell.textLabel?.text = "\(prefix)\(msg.subject)"
-        cell.textLabel?.font = msg.isRead
-            ? UIFont.systemFont(ofSize: 15)
-            : UIFont.boldSystemFont(ofSize: 15)
-        cell.detailTextLabel?.text = "\(msg.fromName) (\(msg.fromAddress)) → \(msg.toName) • \(msg.dateString)"
-        if #available(iOS 13.0, *) {
-            cell.detailTextLabel?.textColor = .secondaryLabel
-        } else {
-            cell.detailTextLabel?.textColor = .gray
-        }
-        cell.accessoryType = .disclosureIndicator
+        let fontSize = CGFloat(GlobalSettings.instance.settings?.fontSize ?? SettingsHelper.DEFAULT_FONT_SIZE)
+        cell.configure(message: msg, number: indexPath.row + 1, baseFontSize: fontSize)
         return cell
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
         let detailVC = MessageDetailViewController(messages: messages, initialIndex: indexPath.row)
         navigationController?.pushViewController(detailVC, animated: true)
     }
@@ -135,5 +173,126 @@ final class MessageListViewController: UITableViewController {
             MailStorage.shared.deleteMessage(id: msg.id, inArea: areaTag)
             reloadMessages()
         }
+    }
+}
+
+// MARK: - MessageListCell (Android AfterShock Holo Light Row)
+
+private final class MessageListCell: UITableViewCell {
+
+    static let reuseIdentifier = "MessageListCell"
+
+    private let unreadDot = UIView()
+    private let senderLabel = UILabel()
+    private let dateLabel = UILabel()
+    private let subjectLabel = UILabel()
+    private let indexLabel = UILabel()
+
+    override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+        super.init(style: style, reuseIdentifier: reuseIdentifier)
+
+        backgroundColor = AfterShockTheme.listBackground
+        contentView.backgroundColor = AfterShockTheme.listBackground
+        accessoryType = .none
+        separatorInset = .zero
+        layoutMargins = .zero
+
+        let selectedBg = UIView()
+        selectedBg.backgroundColor = AfterShockTheme.cellSelected
+        selectedBackgroundView = selectedBg
+
+        unreadDot.backgroundColor = AfterShockTheme.unreadDot
+        unreadDot.layer.cornerRadius = 3.5
+        unreadDot.translatesAutoresizingMaskIntoConstraints = false
+
+        senderLabel.textColor = AfterShockTheme.primaryText
+        senderLabel.numberOfLines = 1
+        senderLabel.lineBreakMode = .byTruncatingTail
+        senderLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        senderLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        dateLabel.textColor = AfterShockTheme.secondaryText
+        dateLabel.textAlignment = .right
+        dateLabel.numberOfLines = 1
+        dateLabel.setContentHuggingPriority(.required, for: .horizontal)
+        dateLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        dateLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        subjectLabel.textColor = AfterShockTheme.echoTagMaroon
+        subjectLabel.numberOfLines = 1
+        subjectLabel.lineBreakMode = .byTruncatingTail
+        subjectLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        subjectLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        indexLabel.textColor = AfterShockTheme.secondaryText
+        indexLabel.textAlignment = .right
+        indexLabel.numberOfLines = 1
+        indexLabel.setContentHuggingPriority(.required, for: .horizontal)
+        indexLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+        indexLabel.translatesAutoresizingMaskIntoConstraints = false
+
+        contentView.addSubview(unreadDot)
+        contentView.addSubview(senderLabel)
+        contentView.addSubview(dateLabel)
+        contentView.addSubview(subjectLabel)
+        contentView.addSubview(indexLabel)
+
+        NSLayoutConstraint.activate([
+            unreadDot.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 10),
+            unreadDot.centerYAnchor.constraint(equalTo: contentView.centerYAnchor),
+            unreadDot.widthAnchor.constraint(equalToConstant: 7),
+            unreadDot.heightAnchor.constraint(equalToConstant: 7),
+
+            senderLabel.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 8),
+            senderLabel.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 24),
+
+            dateLabel.centerYAnchor.constraint(equalTo: senderLabel.centerYAnchor),
+            dateLabel.leadingAnchor.constraint(greaterThanOrEqualTo: senderLabel.trailingAnchor, constant: 8),
+            dateLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -12),
+
+            subjectLabel.topAnchor.constraint(equalTo: senderLabel.bottomAnchor, constant: 4),
+            subjectLabel.leadingAnchor.constraint(equalTo: senderLabel.leadingAnchor),
+            subjectLabel.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -8),
+
+            indexLabel.centerYAnchor.constraint(equalTo: subjectLabel.centerYAnchor),
+            indexLabel.leadingAnchor.constraint(greaterThanOrEqualTo: subjectLabel.trailingAnchor, constant: 8),
+            indexLabel.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -12)
+        ])
+    }
+
+    required init?(coder aDecoder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    func configure(message: StoredMessage, number: Int, baseFontSize: CGFloat) {
+        let subjSize = max(13.0, min(20.0, baseFontSize + 1.0))
+        let metaSize = max(11.5, min(16.0, baseFontSize - 1.0))
+
+        unreadDot.isHidden = message.isRead
+
+        let prefix: String
+        if message.isOutbound {
+            prefix = message.isSent
+                ? NSLocalizedString("[Sent] ", comment: "")
+                : NSLocalizedString("[Outbox] ", comment: "")
+        } else {
+            prefix = ""
+        }
+
+        senderLabel.text = "\(message.fromName) → \(message.toName)"
+        senderLabel.font = message.isRead
+            ? UIFont.systemFont(ofSize: metaSize, weight: .regular)
+            : UIFont.systemFont(ofSize: metaSize, weight: .semibold)
+
+        dateLabel.text = AfterShockTheme.formatHeaderDate(message.date)
+        dateLabel.font = UIFont.systemFont(ofSize: max(11.0, metaSize - 1.0), weight: .regular)
+
+        subjectLabel.text = "\(prefix)\(message.subject)"
+        subjectLabel.font = message.isRead
+            ? UIFont.systemFont(ofSize: subjSize, weight: .regular)
+            : UIFont.systemFont(ofSize: subjSize, weight: .semibold)
+
+        indexLabel.text = "#\(number)"
+        indexLabel.font = UIFont.systemFont(ofSize: max(11.0, metaSize - 1.0), weight: .regular)
     }
 }

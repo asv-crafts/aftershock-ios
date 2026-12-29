@@ -66,6 +66,13 @@ final class AddressBookViewController: UITableViewController, UISearchResultsUpd
     override func viewDidLoad() {
         super.viewDidLoad()
 
+        if #available(iOS 13.0, *) {
+            overrideUserInterfaceStyle = .light
+        }
+        view.backgroundColor = AfterShockTheme.listBackground
+        tableView.backgroundColor = AfterShockTheme.listBackground
+        tableView.separatorColor = AfterShockTheme.rowSeparator
+
         if isSelectionMode {
             navigationItem.leftBarButtonItem = UIBarButtonItem(
                 barButtonSystemItem: .cancel,
@@ -73,22 +80,30 @@ final class AddressBookViewController: UITableViewController, UISearchResultsUpd
                 action: #selector(cancelPickerTapped)
             )
             navigationItem.rightBarButtonItem = UIBarButtonItem(
-                barButtonSystemItem: .add,
+                image: AfterShockIcons.addIcon(),
+                style: .plain,
                 target: self,
                 action: #selector(addEntryTapped)
             )
         } else {
-            navigationItem.rightBarButtonItem = UIBarButtonItem(
-                barButtonSystemItem: .add,
+            AfterShockTheme.configureActionBar(
+                for: self,
+                title: NSLocalizedString("Address Book", comment: ""),
+                showBack: true
+            )
+            let addItem = UIBarButtonItem(
+                image: AfterShockIcons.addIcon(),
+                style: .plain,
                 target: self,
                 action: #selector(addEntryTapped)
             )
-            navigationItem.leftBarButtonItem = UIBarButtonItem(
+            let addBossItem = UIBarButtonItem(
                 title: NSLocalizedString("Add Boss", comment: ""),
                 style: .plain,
                 target: self,
                 action: #selector(addConfiguredBossTapped)
             )
+            navigationItem.rightBarButtonItems = [addItem, addBossItem]
         }
 
         setupSearchAndFilter()
@@ -200,7 +215,7 @@ final class AddressBookViewController: UITableViewController, UISearchResultsUpd
                 }
             }
         }
-        let nav = UINavigationController(rootViewController: editor)
+        let nav = AfterShockNavigationController(rootViewController: editor)
         present(nav, animated: true, completion: nil)
     }
 
@@ -223,7 +238,7 @@ final class AddressBookViewController: UITableViewController, UISearchResultsUpd
         ) { [weak self] _ in
             self?.reloadEntries()
         }
-        let nav = UINavigationController(rootViewController: editor)
+        let nav = AfterShockNavigationController(rootViewController: editor)
         present(nav, animated: true, completion: nil)
     }
 
@@ -239,14 +254,14 @@ final class AddressBookViewController: UITableViewController, UISearchResultsUpd
                 replyTo: nil,
                 initialRecipient: entry
             )
-            let nav = UINavigationController(rootViewController: composeVC)
+            let nav = AfterShockNavigationController(rootViewController: composeVC)
             self?.present(nav, animated: true, completion: nil)
         }))
         sheet.addAction(UIAlertAction(title: NSLocalizedString("Edit Contact", comment: ""), style: .default, handler: { [weak self] _ in
             let editor = AddressBookEntryEditorViewController(entry: entry) { _ in
                 self?.reloadEntries()
             }
-            let nav = UINavigationController(rootViewController: editor)
+            let nav = AfterShockNavigationController(rootViewController: editor)
             self?.present(nav, animated: true, completion: nil)
         }))
         sheet.addAction(UIAlertAction(title: NSLocalizedString("Copy FTN Address", comment: ""), style: .default, handler: { _ in

@@ -71,6 +71,7 @@ final class SettingsViewController: UITableViewController {
         case replyHeader
         case signature
         case fontSize
+        case useFixedWidthFont
         case maxMsgNumber
         case resetDefaults
     }
@@ -89,27 +90,29 @@ final class SettingsViewController: UITableViewController {
 
     init() {
         super.init(style: .grouped)
-        self.title = NSLocalizedString("Settings", comment: "")
     }
 
     required init?(coder aDecoder: NSCoder) {
         super.init(coder: aDecoder)
-        self.title = NSLocalizedString("Settings", comment: "")
     }
 
     override func viewDidLoad() {
         super.viewDidLoad()
 
+        view.backgroundColor = AfterShockTheme.screenBackground
+        tableView.backgroundColor = AfterShockTheme.screenBackground
+        tableView.separatorColor = AfterShockTheme.rowSeparator
+
+        AfterShockTheme.configureActionBar(
+            for: self,
+            title: NSLocalizedString("Settings", comment: ""),
+            showBack: true
+        )
+
         navigationItem.rightBarButtonItem = UIBarButtonItem(
             barButtonSystemItem: .save,
             target: self,
             action: #selector(saveTapped)
-        )
-        navigationItem.leftBarButtonItem = UIBarButtonItem(
-            title: NSLocalizedString("Reload", comment: ""),
-            style: .plain,
-            target: self,
-            action: #selector(reloadTapped)
         )
 
         tableView.keyboardDismissMode = .interactive
@@ -125,12 +128,6 @@ final class SettingsViewController: UITableViewController {
     }
 
     // MARK: - Actions
-
-    @objc private func reloadTapped() {
-        view.endEditing(true)
-        draft = SettingsHelper.loadRawSettings()
-        tableView.reloadData()
-    }
 
     @objc private func saveTapped() {
         view.endEditing(true)
@@ -217,7 +214,7 @@ final class SettingsViewController: UITableViewController {
                 .signature
             ]
         case .appearanceAndStorage:
-            return [.fontSize, .maxMsgNumber]
+            return [.fontSize, .useFixedWidthFont, .maxMsgNumber]
         case .actions:
             return [.resetDefaults]
         }
@@ -530,6 +527,13 @@ final class SettingsViewController: UITableViewController {
             cell.accessoryType = .disclosureIndicator
             return cell
 
+        case .useFixedWidthFont:
+            let cell = tableView.dequeueReusableCell(withIdentifier: SettingsSwitchCell.reuseIdentifier, for: indexPath) as! SettingsSwitchCell
+            cell.configure(title: NSLocalizedString("Use Fixed-Width Font", comment: ""), isOn: draft.useFixedWidthFont) { [weak self] isOn in
+                self?.draft.useFixedWidthFont = isOn
+            }
+            return cell
+
         case .resetDefaults:
             let cell = UITableViewCell(style: .default, reuseIdentifier: "ActionCell")
             cell.textLabel?.text = NSLocalizedString("Reset to Default Values", comment: "")
@@ -750,20 +754,29 @@ private final class SettingsSwitchCell: UITableViewCell {
 
 private final class OptionSelectionViewController: UITableViewController {
 
+    private let headerTitle: String
     private let options: [(value: String, title: String)]
     private var selectedValue: String
     private let onSelect: (String) -> Void
 
     init(title: String, options: [(value: String, title: String)], selectedValue: String, onSelect: @escaping (String) -> Void) {
+        self.headerTitle = title
         self.options = options
         self.selectedValue = selectedValue
         self.onSelect = onSelect
         super.init(style: .grouped)
-        self.title = title
     }
 
     required init?(coder aDecoder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = AfterShockTheme.screenBackground
+        tableView.backgroundColor = AfterShockTheme.screenBackground
+        tableView.separatorColor = AfterShockTheme.rowSeparator
+        AfterShockTheme.configureActionBar(for: self, title: headerTitle, showBack: true)
     }
 
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {

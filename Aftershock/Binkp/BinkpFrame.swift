@@ -121,6 +121,7 @@ public struct BinkpFileInfo: Equatable {
         let tokens = argumentString.split(whereSeparator: { $0 == " " || $0 == "\t" })
         guard tokens.count >= 3,
               let size = Int64(tokens[1]),
+              size >= 0,
               let ts = Int64(tokens[2]) else {
             return nil
         }

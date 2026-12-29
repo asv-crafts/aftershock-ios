@@ -241,7 +241,7 @@ public class PacketProcessor {
         let serialHex = PacketProcessor.nextMsgIdSerialHex()
         let msgId = "\(origAddress.string4D) \(serialHex)"
 
-        let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0"
+        let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.1"
         let pidKludge = "PID: AfterShock/iOS \(version)"
         let tzutcKludge = "TZUTC: \(FidoPacket.formatTZUTC())"
 

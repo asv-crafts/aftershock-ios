@@ -96,13 +96,17 @@ public enum ZipBundleExtractor {
 
         let totalEntries = Int(readUInt16LE(data, at: eocd + 10))
         let centralDirOffset = Int(readUInt32LE(data, at: eocd + 16))
+        guard centralDirOffset >= 0, centralDirOffset <= data.count else {
+            throw ZipBundleError.invalidZipArchive
+        }
 
         var entries = [ZipBundleEntry]()
-        entries.reserveCapacity(totalEntries)
+        entries.reserveCapacity(min(totalEntries, 256))
 
+        let maxUncompressedBytes = 64 * 1024 * 1024
         var cdPos = centralDirOffset
         for _ in 0..<totalEntries {
-            guard cdPos + 46 <= data.count else {
+            guard cdPos >= 0, cdPos <= data.count - 46 else {
                 throw ZipBundleError.truncatedArchive
             }
             guard readUInt32LE(data, at: cdPos) == centralDirSignature else {
@@ -118,7 +122,8 @@ public enum ZipBundleExtractor {
             let commentLength = Int(readUInt16LE(data, at: cdPos + 32))
             let localHeaderOffset = Int(readUInt32LE(data, at: cdPos + 42))
 
-            guard cdPos + 46 + nameLength + extraLength + commentLength <= data.count else {
+            let entryHeaderSpan = 46 + nameLength + extraLength + commentLength
+            guard entryHeaderSpan >= 46, cdPos <= data.count - entryHeaderSpan else {
                 throw ZipBundleError.truncatedArchive
             }
 
@@ -127,7 +132,7 @@ public enum ZipBundleExtractor {
                 ?? String(data: nameData, encoding: .ascii)
                 ?? "unknown.pkt"
 
-            cdPos += 46 + nameLength + extraLength + commentLength
+            cdPos += entryHeaderSpan
 
             // Skip directories
             if rawName.hasSuffix("/") {
@@ -135,7 +140,7 @@ public enum ZipBundleExtractor {
             }
 
             // Read Local File Header to locate exact payload start
-            guard localHeaderOffset + 30 <= data.count else {
+            guard localHeaderOffset >= 0, localHeaderOffset <= data.count - 30 else {
                 throw ZipBundleError.truncatedArchive
             }
             guard readUInt32LE(data, at: localHeaderOffset) == localHeaderSignature else {
@@ -144,10 +149,12 @@ public enum ZipBundleExtractor {
 
             let localNameLen = Int(readUInt16LE(data, at: localHeaderOffset + 26))
             let localExtraLen = Int(readUInt16LE(data, at: localHeaderOffset + 28))
-            let payloadStart = localHeaderOffset + 30 + localNameLen + localExtraLen
-            let payloadEnd = payloadStart + compressedSize
-
-            guard payloadStart >= 0, payloadEnd <= data.count else {
+            let (payloadStart, startOverflow) = localHeaderOffset.addingReportingOverflow(30 + localNameLen + localExtraLen)
+            guard !startOverflow, payloadStart >= 0, compressedSize >= 0 else {
+                throw ZipBundleError.truncatedArchive
+            }
+            let (payloadEnd, endOverflow) = payloadStart.addingReportingOverflow(compressedSize)
+            guard !endOverflow, payloadEnd >= payloadStart, payloadEnd <= data.count else {
                 throw ZipBundleError.truncatedArchive
             }
 
@@ -161,6 +168,9 @@ public enum ZipBundleExtractor {
                 if uncompressedSize == 0 {
                     fileData = Data()
                 } else {
+                    guard uncompressedSize > 0, uncompressedSize <= maxUncompressedBytes else {
+                        throw ZipBundleError.decompressionFailed(rawName)
+                    }
                     fileData = try inflateRaw(compressedData, expectedSize: uncompressedSize, entryName: rawName)
                 }
             default:

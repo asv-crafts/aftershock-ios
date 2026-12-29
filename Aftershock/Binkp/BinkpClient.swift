@@ -172,7 +172,7 @@ public final class BinkpClient {
     // MARK: - Handshake Helpers
 
     private func sendLocalIntroduction(timeout: TimeInterval) throws {
-        let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.0"
+        let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "1.1"
         let rfcDate = BinkpClient.formatBinkpTime(Date())
 
         try transport.writeFrame(.command(.mNul, "SYS \(settings.stationName)"), timeout: timeout)
@@ -248,13 +248,39 @@ public final class BinkpClient {
     private class InboundTransfer {
         let info: BinkpFileInfo
         let tempURL: URL
-        let handle: FileHandle
+        private let handle: FileHandle
+        private var isClosed = false
         var bytesWritten: Int64 = 0
 
         init(info: BinkpFileInfo, tempURL: URL, handle: FileHandle) {
             self.info = info
             self.tempURL = tempURL
             self.handle = handle
+        }
+
+        func write(_ data: Data) throws {
+            guard !isClosed else {
+                throw BinkpSessionError.fileIOError("Temporary file handle already closed for \(info.filename)")
+            }
+            if #available(iOS 13.4, *) {
+                try handle.write(contentsOf: data)
+            } else {
+                handle.write(data)
+            }
+        }
+
+        func closeSafely() {
+            guard !isClosed else { return }
+            isClosed = true
+            if #available(iOS 13.0, *) {
+                try? handle.close()
+            } else {
+                handle.closeFile()
+            }
+        }
+
+        deinit {
+            closeSafely()
         }
     }
 
@@ -273,7 +299,7 @@ public final class BinkpClient {
 
         defer {
             if let inbound = activeInbound {
-                inbound.handle.closeFile()
+                inbound.closeSafely()
                 try? FileManager.default.removeItem(at: inbound.tempURL)
             }
         }
@@ -332,13 +358,18 @@ public final class BinkpClient {
                     activeOutbound = out
                     continue
                 } else if !out.dataCompleted {
-                    let end = min(out.offset + BinkpClient.sendChunkSize, out.data.count)
-                    let chunk = out.data.subdata(in: out.offset..<end)
-                    try transport.writeFrame(.data(chunk), timeout: timeout)
-                    result.bytesSent += Int64(chunk.count)
-                    out.offset = end
-                    if out.offset >= out.data.count {
+                    let safeOffset = max(0, min(out.offset, out.data.count))
+                    if safeOffset >= out.data.count {
                         out.dataCompleted = true
+                    } else {
+                        let end = min(safeOffset + BinkpClient.sendChunkSize, out.data.count)
+                        let chunk = out.data.subdata(in: safeOffset..<end)
+                        try transport.writeFrame(.data(chunk), timeout: timeout)
+                        result.bytesSent += Int64(chunk.count)
+                        out.offset = end
+                        if out.offset >= out.data.count {
+                            out.dataCompleted = true
+                        }
                     }
                     activeOutbound = out
                     continue
@@ -425,7 +456,7 @@ public final class BinkpClient {
 
             // Clean up any unfinished previous inbound transfer
             if let prev = activeInbound {
-                prev.handle.closeFile()
+                prev.closeSafely()
                 try? FileManager.default.removeItem(at: prev.tempURL)
                 activeInbound = nil
             }
@@ -448,8 +479,8 @@ public final class BinkpClient {
             }
 
             let tempURL = storage.temporaryInboundURL(for: info.filename)
-            FileManager.default.createFile(atPath: tempURL.path, contents: nil, attributes: nil)
-            guard let handle = try? FileHandle(forWritingTo: tempURL) else {
+            guard FileManager.default.createFile(atPath: tempURL.path, contents: nil, attributes: nil),
+                  let handle = try? FileHandle(forWritingTo: tempURL) else {
                 throw BinkpSessionError.fileIOError("Cannot open temporary file for \(info.filename)")
             }
             activeInbound = InboundTransfer(info: info, tempURL: tempURL, handle: handle)
@@ -459,16 +490,19 @@ public final class BinkpClient {
                 logger("Binkp: ignoring unexpected data frame (\(chunk.count) bytes) with no active M_FILE")
                 return false
             }
-            let remaining = inbound.info.size - inbound.bytesWritten
-            let toWrite = remaining < Int64(chunk.count) ? chunk.prefix(Int(max(0, remaining))) : chunk
-            inbound.handle.write(toWrite)
-            inbound.bytesWritten += Int64(toWrite.count)
-            result.bytesReceived += Int64(toWrite.count)
+            let remaining = max(Int64(0), inbound.info.size - inbound.bytesWritten)
+            let bytesToTake = Int(min(remaining, Int64(chunk.count)))
+            if bytesToTake > 0 {
+                let toWrite = bytesToTake == chunk.count ? chunk : chunk.prefix(bytesToTake)
+                try inbound.write(toWrite)
+                inbound.bytesWritten += Int64(toWrite.count)
+                result.bytesReceived += Int64(toWrite.count)
+            }
 
             if inbound.bytesWritten >= inbound.info.size {
-                inbound.handle.closeFile()
-                let savedURL = try storage.moveIntoInbound(from: inbound.tempURL, filename: inbound.info.filename)
+                inbound.closeSafely()
                 activeInbound = nil
+                let savedURL = try storage.moveIntoInbound(from: inbound.tempURL, filename: inbound.info.filename)
                 result.receivedFiles.append(savedURL)
                 try transport.writeFrame(.command(.mGot, inbound.info.formatArgument(includeOffset: false)), timeout: timeout)
                 logger("Binkp: received \(inbound.info.filename) (\(inbound.info.size) bytes)")

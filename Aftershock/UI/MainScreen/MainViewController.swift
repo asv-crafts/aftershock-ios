@@ -1,44 +1,37 @@
 //
-//  ViewController.swift
+//  MainViewController.swift
 //  Aftershock
 //
 //  Created by Anatoly Vdovichev on 24/03/2019.
 //  Copyright © 2019 ASVCorp. All rights reserved.
 //
+//  Home screen matching the AfterShock Android app layout:
+//  ActionBar ([Icon] AfterShock + Settings sliders + overflow menu),
+//  Mail & Echoes button row, live monospace console log, and bottom Poll uplink button.
+//
 
 import UIKit
+import MobileCoreServices
 
-class MainViewController: UIViewController {
-
-    @IBOutlet weak var console: UITableView!
+class MainViewController: UIViewController, UIDocumentPickerDelegate {
 
     let logger: Logger = Logger.instance
 
-    private let statusHeaderLabel = UILabel()
-    private let activityIndicator = UIActivityIndicatorView(style: .gray)
-    private var pollButton: UIBarButtonItem!
-    private var tossButton: UIBarButtonItem!
-    private var clearButton: UIBarButtonItem!
+    private var displayedLines: [String] = []
+    private let mailButton = HoloButton(title: NSLocalizedString("Mail", comment: ""))
+    private let echoesButton = HoloButton(title: NSLocalizedString("Echoes", comment: ""))
+    private let console = UITableView(frame: .zero, style: .plain)
+    private let pollButton = HoloButton(title: NSLocalizedString("Poll uplink", comment: ""))
 
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        title = NSLocalizedString("Console", comment: "")
+        view.backgroundColor = AfterShockTheme.screenBackground
 
-        if #available(iOS 13.0, *) {
-            view.backgroundColor = .systemBackground
-            console.backgroundColor = .systemBackground
-            activityIndicator.style = .medium
-        }
-
-        console.dataSource = self
-        console.delegate = self
-        console.rowHeight = UITableView.automaticDimension
-        console.estimatedRowHeight = 22
-
-        setupNavigationBar()
-        setupStatusHeader()
-        updateStatusHeader()
+        setupActionBar()
+        setupLayout()
+        reloadConsole(animated: false)
+        updateUnreadBadges()
         updatePollControls()
     }
 
@@ -47,37 +40,25 @@ class MainViewController: UIViewController {
 
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(self.logChanged),
+            selector: #selector(logChanged),
             name: Notification.Name(Logger.NOTIFICATION_KEY),
             object: nil
         )
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(self.pollStateChanged),
+            selector: #selector(pollStateChanged),
             name: PollManager.stateChangedNotification,
             object: nil
         )
         NotificationCenter.default.addObserver(
             self,
-            selector: #selector(self.statusContextChanged),
-            name: GlobalSettings.settingsChangedNotification,
-            object: nil
-        )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(self.statusContextChanged),
+            selector: #selector(mailUpdated),
             name: MailStorage.didUpdateNotification,
             object: nil
         )
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(self.statusContextChanged),
-            name: PollScheduler.scheduleChangedNotification,
-            object: nil
-        )
 
-        console.reloadData()
-        updateStatusHeader()
+        reloadConsole(animated: false)
+        updateUnreadBadges()
         updatePollControls()
     }
 
@@ -88,117 +69,161 @@ class MainViewController: UIViewController {
 
     // MARK: - UI Setup
 
-    private func setupNavigationBar() {
-        pollButton = UIBarButtonItem(
-            title: NSLocalizedString("Poll", comment: ""),
-            style: .done,
-            target: self,
-            action: #selector(pollButtonTapped)
-        )
-        let spinnerItem = UIBarButtonItem(customView: activityIndicator)
-        navigationItem.rightBarButtonItems = [pollButton, spinnerItem]
+    private func setupActionBar() {
+        AfterShockTheme.configureActionBar(for: self, title: "AfterShock", showBack: false)
 
-        tossButton = UIBarButtonItem(
-            title: NSLocalizedString("Toss", comment: ""),
+        let overflowItem = UIBarButtonItem(
+            image: AfterShockIcons.overflowMenuIcon(),
             style: .plain,
             target: self,
-            action: #selector(tossButtonTapped)
+            action: #selector(overflowMenuTapped)
         )
-        clearButton = UIBarButtonItem(
-            title: NSLocalizedString("Clear", comment: ""),
+        overflowItem.accessibilityLabel = NSLocalizedString("More options", comment: "")
+
+        let settingsItem = UIBarButtonItem(
+            image: AfterShockIcons.settingsSlidersIcon(),
             style: .plain,
             target: self,
-            action: #selector(clearButtonTapped)
+            action: #selector(settingsTapped)
         )
-        navigationItem.leftBarButtonItems = [tossButton, clearButton]
+        settingsItem.accessibilityLabel = NSLocalizedString("Settings", comment: "")
+
+        navigationItem.rightBarButtonItems = [overflowItem, settingsItem]
     }
 
-    private func setupStatusHeader() {
-        let headerContainer = UIView(frame: CGRect(x: 0, y: 0, width: view.bounds.width, height: 64))
-        if #available(iOS 13.0, *) {
-            headerContainer.backgroundColor = .secondarySystemBackground
-            statusHeaderLabel.textColor = .secondaryLabel
-        } else {
-            headerContainer.backgroundColor = UIColor(white: 0.95, alpha: 1.0)
-            statusHeaderLabel.textColor = .darkGray
-        }
+    private func setupLayout() {
+        // Top Mail / Echoes button row
+        let topButtonsStack = UIStackView(arrangedSubviews: [mailButton, echoesButton])
+        topButtonsStack.axis = .horizontal
+        topButtonsStack.distribution = .fillEqually
+        topButtonsStack.spacing = 14
+        topButtonsStack.translatesAutoresizingMaskIntoConstraints = false
 
-        statusHeaderLabel.font = UIFont(name: "Menlo-Regular", size: 11) ?? UIFont.systemFont(ofSize: 11)
-        statusHeaderLabel.numberOfLines = 3
-        statusHeaderLabel.translatesAutoresizingMaskIntoConstraints = false
-        headerContainer.addSubview(statusHeaderLabel)
+        mailButton.addTarget(self, action: #selector(mailButtonTapped), for: .touchUpInside)
+        echoesButton.addTarget(self, action: #selector(echoesButtonTapped), for: .touchUpInside)
 
-        let tap = UITapGestureRecognizer(target: self, action: #selector(statusHeaderTapped))
-        headerContainer.addGestureRecognizer(tap)
+        // Center console table
+        console.backgroundColor = AfterShockTheme.screenBackground
+        console.separatorStyle = .none
+        console.dataSource = self
+        console.delegate = self
+        console.rowHeight = UITableView.automaticDimension
+        console.estimatedRowHeight = 20
+        console.contentInset = UIEdgeInsets(top: 6, left: 0, bottom: 6, right: 0)
+        console.register(ConsoleLine.self, forCellReuseIdentifier: ConsoleLine.reuseIdentifier)
+        console.translatesAutoresizingMaskIntoConstraints = false
 
+        // Bottom Poll uplink button
+        pollButton.addTarget(self, action: #selector(pollButtonTapped), for: .touchUpInside)
+        pollButton.translatesAutoresizingMaskIntoConstraints = false
+
+        view.addSubview(topButtonsStack)
+        view.addSubview(console)
+        view.addSubview(pollButton)
+
+        let guide = view.safeAreaLayoutGuide
         NSLayoutConstraint.activate([
-            statusHeaderLabel.topAnchor.constraint(equalTo: headerContainer.topAnchor, constant: 8),
-            statusHeaderLabel.leadingAnchor.constraint(equalTo: headerContainer.leadingAnchor, constant: 12),
-            statusHeaderLabel.trailingAnchor.constraint(equalTo: headerContainer.trailingAnchor, constant: -12),
-            statusHeaderLabel.bottomAnchor.constraint(equalTo: headerContainer.bottomAnchor, constant: -8)
-        ])
+            topButtonsStack.topAnchor.constraint(equalTo: guide.topAnchor, constant: 12),
+            topButtonsStack.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 12),
+            topButtonsStack.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -12),
+            topButtonsStack.heightAnchor.constraint(equalToConstant: 44),
 
-        console.tableHeaderView = headerContainer
+            console.topAnchor.constraint(equalTo: topButtonsStack.bottomAnchor, constant: 10),
+            console.leadingAnchor.constraint(equalTo: guide.leadingAnchor),
+            console.trailingAnchor.constraint(equalTo: guide.trailingAnchor),
+            console.bottomAnchor.constraint(equalTo: pollButton.topAnchor, constant: -10),
+
+            pollButton.leadingAnchor.constraint(equalTo: guide.leadingAnchor, constant: 10),
+            pollButton.trailingAnchor.constraint(equalTo: guide.trailingAnchor, constant: -10),
+            pollButton.bottomAnchor.constraint(equalTo: guide.bottomAnchor, constant: -10),
+            pollButton.heightAnchor.constraint(equalToConstant: 46)
+        ])
     }
 
-    private func updateStatusHeader() {
-        let outCount = MailStorage.shared.outboundCount()
-        let inCount = MailStorage.shared.inboundCount()
-
-        if let settings = GlobalSettings.instance.settings, let primary = settings.primaryAddress {
-            let line1 = String(
-                format: NSLocalizedString("Node: %@ → Boss: %@", comment: ""),
-                primary.string4D,
-                settings.uplinkFtnAddress.string4D
-            )
-            let line2 = String(
-                format: NSLocalizedString("Binkp: %@:%d | Out: %d In: %d", comment: ""),
-                settings.uplinkInetAddress,
-                settings.uplinkInetPort,
-                outCount,
-                inCount
-            )
-            if settings.autoPollEnabled, let nextDate = PollScheduler.shared.nextScheduledPollDate {
-                let fmt = DateFormatter()
-                fmt.dateFormat = "HH:mm"
-                let line3 = String(
-                    format: NSLocalizedString("Auto-poll: ON (next at %@)", comment: ""),
-                    fmt.string(from: nextDate)
-                )
-                statusHeaderLabel.text = "\(line1)\n\(line2)\n\(line3)"
-            } else {
-                statusHeaderLabel.text = "\(line1)\n\(line2)"
-            }
-        } else {
-            statusHeaderLabel.text = NSLocalizedString("Not configured — tap here or open Settings to set your FidoNet node & boss.", comment: "")
-        }
+    private func updateUnreadBadges() {
+        let counts = MailStorage.shared.totalUnreadCounts()
+        mailButton.unreadCount = counts.netmail
+        echoesButton.unreadCount = counts.echoes
     }
 
     private func updatePollControls() {
         let state = PollManager.shared.state
         switch state {
         case .idle:
-            activityIndicator.stopAnimating()
-            pollButton.title = NSLocalizedString("Poll", comment: "")
+            pollButton.isBusy = false
+            pollButton.setTitle(NSLocalizedString("Poll uplink", comment: ""), for: .normal)
             pollButton.isEnabled = true
-            tossButton.isEnabled = true
         case .polling:
-            activityIndicator.startAnimating()
-            pollButton.title = NSLocalizedString("Cancel", comment: "")
+            pollButton.isBusy = true
+            pollButton.setTitle(NSLocalizedString("Cancel", comment: ""), for: .normal)
             pollButton.isEnabled = true
-            tossButton.isEnabled = false
         case .tossing:
-            activityIndicator.startAnimating()
-            pollButton.title = NSLocalizedString("Tossing…", comment: "")
+            pollButton.isBusy = true
+            pollButton.setTitle(NSLocalizedString("Tossing…", comment: ""), for: .normal)
             pollButton.isEnabled = false
-            tossButton.isEnabled = false
+        }
+    }
+
+    private func reloadConsole(animated: Bool) {
+        displayedLines = logger.snapshot().map { $0.formattedLine }
+        console.reloadData()
+        scrollToLatestLog(animated: animated)
+    }
+
+    private func scrollToLatestLog(animated: Bool) {
+        guard console.window != nil else { return }
+        let rowCount = console.numberOfRows(inSection: 0)
+        if rowCount > 0 {
+            let lastIndex = IndexPath(row: rowCount - 1, section: 0)
+            console.scrollToRow(at: lastIndex, at: .bottom, animated: animated)
         }
     }
 
     // MARK: - Actions
 
-    @objc private func statusHeaderTapped() {
-        tabBarController?.selectedIndex = 3
+    @objc private func mailButtonTapped() {
+        let netmailVC = MessageListViewController(areaTag: MailStorage.netmailTag)
+        navigationController?.pushViewController(netmailVC, animated: true)
+    }
+
+    @objc private func echoesButtonTapped() {
+        let echoesVC = AreasViewController()
+        navigationController?.pushViewController(echoesVC, animated: true)
+    }
+
+    @objc private func settingsTapped() {
+        let settingsVC = SettingsViewController()
+        navigationController?.pushViewController(settingsVC, animated: true)
+    }
+
+    @objc private func overflowMenuTapped() {
+        let sheet = UIAlertController(
+            title: nil,
+            message: nil,
+            preferredStyle: .actionSheet
+        )
+        sheet.addAction(UIAlertAction(title: NSLocalizedString("Address Book", comment: ""), style: .default, handler: { [weak self] _ in
+            let abVC = AddressBookViewController(mode: .manage)
+            self?.navigationController?.pushViewController(abVC, animated: true)
+        }))
+        sheet.addAction(UIAlertAction(title: NSLocalizedString("Toss Inbound Packets", comment: ""), style: .default, handler: { _ in
+            PollManager.shared.tossInboundNow()
+        }))
+        sheet.addAction(UIAlertAction(title: NSLocalizedString("Import .PKT or Mail Bundle", comment: ""), style: .default, handler: { [weak self] _ in
+            self?.presentDocumentPicker()
+        }))
+        sheet.addAction(UIAlertAction(title: NSLocalizedString("Clear Console", comment: ""), style: .default, handler: { [weak self] _ in
+            self?.logger.clear()
+        }))
+        sheet.addAction(UIAlertAction(title: NSLocalizedString("Settings", comment: ""), style: .default, handler: { [weak self] _ in
+            self?.settingsTapped()
+        }))
+        sheet.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel, handler: nil))
+
+        if let popover = sheet.popoverPresentationController {
+            popover.barButtonItem = navigationItem.rightBarButtonItems?.first
+        }
+        present(sheet, animated: true, completion: nil)
     }
 
     @objc private func pollButtonTapped() {
@@ -217,7 +242,7 @@ class MainViewController: UIViewController {
                     preferredStyle: .alert
                 )
                 alert.addAction(UIAlertAction(title: NSLocalizedString("Open Settings", comment: ""), style: .default, handler: { [weak self] _ in
-                    self?.tabBarController?.selectedIndex = 3
+                    self?.settingsTapped()
                 }))
                 alert.addAction(UIAlertAction(title: NSLocalizedString("Cancel", comment: ""), style: .cancel, handler: nil))
                 present(alert, animated: true, completion: nil)
@@ -230,35 +255,60 @@ class MainViewController: UIViewController {
         PollManager.shared.startPoll()
     }
 
-    @objc private func tossButtonTapped() {
-        PollManager.shared.tossInboundNow()
+    private func presentDocumentPicker() {
+        let types = [kUTTypeData as String, kUTTypeItem as String]
+        let picker = UIDocumentPickerViewController(documentTypes: types, in: .import)
+        picker.delegate = self
+        present(picker, animated: true, completion: nil)
     }
 
-    @objc private func clearButtonTapped() {
-        logger.clear()
+    // MARK: - UIDocumentPickerDelegate
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        guard let url = urls.first else { return }
+        let processor = PacketProcessor(storage: .shared)
+        do {
+            let summary = try processor.importAndToss(fileURL: url)
+            updateUnreadBadges()
+            let msg = String(
+                format: NSLocalizedString("Processed %d packet(s): %d message(s) tossed, %d duplicate(s), %d bad.", comment: ""),
+                summary.packetsProcessed,
+                summary.messagesTossed,
+                summary.duplicatesSkipped,
+                summary.badPackets
+            )
+            let alert = UIAlertController(title: NSLocalizedString("Import Complete", comment: ""), message: msg, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default, handler: nil))
+            present(alert, animated: true, completion: nil)
+        } catch {
+            let alert = UIAlertController(title: NSLocalizedString("Import Failed", comment: ""), message: error.localizedDescription, preferredStyle: .alert)
+            alert.addAction(UIAlertAction(title: NSLocalizedString("OK", comment: ""), style: .default, handler: nil))
+            present(alert, animated: true, completion: nil)
+        }
     }
+
+    // MARK: - Notifications
 
     @objc private func pollStateChanged() {
         DispatchQueue.main.async {
             self.updatePollControls()
-            self.updateStatusHeader()
+            self.updateUnreadBadges()
         }
     }
 
-    @objc private func statusContextChanged() {
+    @objc private func mailUpdated() {
         DispatchQueue.main.async {
-            self.updateStatusHeader()
+            self.updateUnreadBadges()
         }
     }
 
     /// Update console with new log messages and auto-scroll to newest entry
     @objc func logChanged() {
-        DispatchQueue.main.async {
-            self.console.reloadData()
-            let count = self.logger.count
-            if count > 0 {
-                let lastIndex = IndexPath(row: count - 1, section: 0)
-                self.console.scrollToRow(at: lastIndex, at: .bottom, animated: false)
+        if Thread.isMainThread {
+            reloadConsole(animated: false)
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                self?.reloadConsole(animated: false)
             }
         }
     }
@@ -269,19 +319,19 @@ extension MainViewController: UITableViewDataSource, UITableViewDelegate {
 
     func tableView(_ tableView: UITableView,
                    numberOfRowsInSection section: Int) -> Int {
-        return logger.count
+        return displayedLines.count
     }
 
     func tableView(_ tableView: UITableView,
                    cellForRowAt indexPath: IndexPath) -> UITableViewCell {
 
         let cell = tableView.dequeueReusableCell(
-            withIdentifier: "ConsoleLine",
+            withIdentifier: ConsoleLine.reuseIdentifier,
             for: indexPath
         ) as! ConsoleLine
 
-        if let message = logger.getMessage(index: indexPath.row) {
-            cell.setText(text: message.formattedLine)
+        if indexPath.row >= 0 && indexPath.row < displayedLines.count {
+            cell.setText(text: displayedLines[indexPath.row])
         } else {
             cell.setText(text: "")
         }

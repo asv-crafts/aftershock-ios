@@ -47,6 +47,7 @@
 		6FA100262B00000100AA0001 /* AddressBookEntryEditorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100252B00000100AA0001 /* AddressBookEntryEditorViewController.swift */; };
 		6FA100282B00000100AA0001 /* PollScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100272B00000100AA0001 /* PollScheduler.swift */; };
 		6FA1002A2B00000100AA0001 /* ScheduledPollTimesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100292B00000100AA0001 /* ScheduledPollTimesViewController.swift */; };
+		6FA1002C2B00000100AA0001 /* AfterShockTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA1002B2B00000100AA0001 /* AfterShockTheme.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -119,6 +120,7 @@
 		6FA100252B00000100AA0001 /* AddressBookEntryEditorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressBookEntryEditorViewController.swift; sourceTree = "<group>"; };
 		6FA100272B00000100AA0001 /* PollScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PollScheduler.swift; sourceTree = "<group>"; };
 		6FA100292B00000100AA0001 /* ScheduledPollTimesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledPollTimesViewController.swift; sourceTree = "<group>"; };
+		6FA1002B2B00000100AA0001 /* AfterShockTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AfterShockTheme.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -218,6 +220,7 @@
 		6F00751522619ECC00A12459 /* UI */ = {
 			isa = PBXGroup;
 			children = (
+				6FA101092B00000100AA0001 /* Common */,
 				6FE4E790226B339B00C9A5E0 /* MainScreen */,
 				6FA101062B00000100AA0001 /* Settings */,
 				6FA101072B00000100AA0001 /* Messages */,
@@ -340,6 +343,14 @@
 				6FA100252B00000100AA0001 /* AddressBookEntryEditorViewController.swift */,
 			);
 			path = AddressBook;
+			sourceTree = "<group>";
+		};
+		6FA101092B00000100AA0001 /* Common */ = {
+			isa = PBXGroup;
+			children = (
+				6FA1002B2B00000100AA0001 /* AfterShockTheme.swift */,
+			);
+			path = Common;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -508,6 +519,7 @@
 				6FA100262B00000100AA0001 /* AddressBookEntryEditorViewController.swift in Sources */,
 				6FA100282B00000100AA0001 /* PollScheduler.swift in Sources */,
 				6FA1002A2B00000100AA0001 /* ScheduledPollTimesViewController.swift in Sources */,
+				6FA1002C2B00000100AA0001 /* AfterShockTheme.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

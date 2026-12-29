@@ -92,6 +92,7 @@ public class SettingsHelper {
         static let replyHeader = "replymsghead"
         static let signature = "signature"
         static let fontSize = "msgFontSize"
+        static let useFixedWidthFont = "useFixedWidthFont"
         static let maxMsgNumber = "maxMessagesNumber"
     }
 
@@ -120,6 +121,7 @@ public class SettingsHelper {
         var replyHeader: String
         var signature: String
         var fontSize: Int
+        var useFixedWidthFont: Bool
         var maxMsgNumber: String
 
         public static func defaults() -> RawSettings {
@@ -147,6 +149,7 @@ public class SettingsHelper {
                 replyHeader: "",
                 signature: "",
                 fontSize: DEFAULT_FONT_SIZE,
+                useFixedWidthFont: false,
                 maxMsgNumber: String(DEFAULT_MAX_MESSAGES)
             )
         }
@@ -235,6 +238,7 @@ public class SettingsHelper {
             replyHeader: defaults.string(forKey: Keys.replyHeader) ?? "",
             signature: defaults.string(forKey: Keys.signature) ?? "",
             fontSize: fontSizeVal,
+            useFixedWidthFont: readBool(from: defaults, forKey: Keys.useFixedWidthFont, defaultValue: false),
             maxMsgNumber: maxMsgStr
         )
     }
@@ -362,6 +366,7 @@ public class SettingsHelper {
         settings.replyHeader = raw.replyHeader
         settings.signature = raw.signature
         settings.fontSize = raw.fontSize > 0 ? raw.fontSize : DEFAULT_FONT_SIZE
+        settings.useFixedWidthFont = raw.useFixedWidthFont
 
         let txtMaxMsg = raw.maxMsgNumber.trimmingCharacters(in: .whitespacesAndNewlines)
         if txtMaxMsg.isEmpty {
@@ -418,6 +423,7 @@ public class SettingsHelper {
         defaults.set(raw.replyHeader, forKey: Keys.replyHeader)
         defaults.set(raw.signature, forKey: Keys.signature)
         defaults.set(String(raw.fontSize), forKey: Keys.fontSize)
+        defaults.set(raw.useFixedWidthFont, forKey: Keys.useFixedWidthFont)
         let maxMsg = raw.maxMsgNumber.trimmingCharacters(in: .whitespacesAndNewlines)
         defaults.set(maxMsg.isEmpty ? String(DEFAULT_MAX_MESSAGES) : maxMsg, forKey: Keys.maxMsgNumber)
         defaults.synchronize()

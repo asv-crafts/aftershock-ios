@@ -78,16 +78,41 @@ public struct MessageArea: Codable, Equatable {
     public var totalCount: Int
     public var unreadCount: Int
     public var lastMessageDate: Date?
+    public var areaDescription: String
 
     public var isNetmail: Bool {
         return tag.uppercased() == "NETMAIL"
     }
 
-    public init(tag: String, totalCount: Int = 0, unreadCount: Int = 0, lastMessageDate: Date? = nil) {
+    public init(
+        tag: String,
+        totalCount: Int = 0,
+        unreadCount: Int = 0,
+        lastMessageDate: Date? = nil,
+        areaDescription: String = ""
+    ) {
         self.tag = tag.uppercased()
         self.totalCount = totalCount
         self.unreadCount = unreadCount
         self.lastMessageDate = lastMessageDate
+        self.areaDescription = areaDescription
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case tag
+        case totalCount
+        case unreadCount
+        case lastMessageDate
+        case areaDescription
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.tag = try container.decode(String.self, forKey: .tag).uppercased()
+        self.totalCount = try container.decodeIfPresent(Int.self, forKey: .totalCount) ?? 0
+        self.unreadCount = try container.decodeIfPresent(Int.self, forKey: .unreadCount) ?? 0
+        self.lastMessageDate = try container.decodeIfPresent(Date.self, forKey: .lastMessageDate)
+        self.areaDescription = try container.decodeIfPresent(String.self, forKey: .areaDescription) ?? ""
     }
 }
 
@@ -280,21 +305,55 @@ public class MailStorage {
     }
 
     @discardableResult
-    public func ensureAreaExists(tag: String) -> MessageArea {
+    public func ensureAreaExists(tag: String, description: String = "") -> MessageArea {
         let normalized = tag.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         let finalTag = normalized.isEmpty ? MailStorage.netmailTag : normalized
+        let trimmedDesc = description.trimmingCharacters(in: .whitespacesAndNewlines)
         let area: MessageArea = accessQueue.sync {
             var areas = loadAreasLocked()
-            if let existing = areas.first(where: { $0.tag == finalTag }) {
-                return existing
+            if let idx = areas.firstIndex(where: { $0.tag == finalTag }) {
+                if !trimmedDesc.isEmpty && areas[idx].areaDescription != trimmedDesc {
+                    areas[idx].areaDescription = trimmedDesc
+                    saveAreasLocked(areas)
+                }
+                return areas[idx]
             }
-            let created = MessageArea(tag: finalTag)
+            let created = MessageArea(tag: finalTag, areaDescription: trimmedDesc)
             areas.append(created)
             saveAreasLocked(areas)
             return created
         }
         postUpdateNotification()
         return area
+    }
+
+    public func updateAreaDescription(tag: String, description: String) {
+        let normalized = tag.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let trimmedDesc = description.trimmingCharacters(in: .whitespacesAndNewlines)
+        accessQueue.sync {
+            var areas = loadAreasLocked()
+            if let idx = areas.firstIndex(where: { $0.tag == normalized }) {
+                areas[idx].areaDescription = trimmedDesc
+                saveAreasLocked(areas)
+            }
+        }
+        postUpdateNotification()
+    }
+
+    public func totalUnreadCounts() -> (netmail: Int, echoes: Int) {
+        return accessQueue.sync {
+            let areas = loadAreasLocked()
+            var netmailUnread = 0
+            var echoesUnread = 0
+            for area in areas {
+                if area.isNetmail {
+                    netmailUnread += area.unreadCount
+                } else {
+                    echoesUnread += area.unreadCount
+                }
+            }
+            return (netmailUnread, echoesUnread)
+        }
     }
 
     public func getMessages(inArea tag: String) -> [StoredMessage] {

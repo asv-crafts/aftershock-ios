@@ -508,4 +508,98 @@ class BinkpAndPacketTests: XCTestCase {
             XCTAssertEqual(error as? SettingsHelper.SettingsError, .noAutoPollTimes)
         }
     }
+
+    func testAreaDescriptionUnreadCountsAndFixedWidthFont() throws {
+        let storage = MailStorage(rootDirectory: tempRoot)
+        storage.ensureAreaExists(tag: "AFTERSHOCK", description: "AfterShock Support Echo")
+
+        var areas = storage.getAreas()
+        let echo = try XCTUnwrap(areas.first(where: { $0.tag == "AFTERSHOCK" }))
+        XCTAssertEqual(echo.areaDescription, "AfterShock Support Echo")
+
+        storage.updateAreaDescription(tag: "AFTERSHOCK", description: "Updated Description")
+        areas = storage.getAreas()
+        XCTAssertEqual(areas.first(where: { $0.tag == "AFTERSHOCK" })?.areaDescription, "Updated Description")
+
+        let netMsg = StoredMessage(
+            areaTag: MailStorage.netmailTag,
+            fromName: "Boss",
+            toName: "Rudi",
+            fromAddress: "2:292/854",
+            toAddress: "2:292/854.1",
+            subject: "Netmail Test",
+            date: Date(),
+            dateString: "26 Oct 13  17:44:00",
+            body: "Hello",
+            kludges: [],
+            msgId: "2:292/854 00000001",
+            replyId: nil,
+            isRead: false
+        )
+        let echoMsg = StoredMessage(
+            areaTag: "AFTERSHOCK",
+            fromName: "Rudi Timmermans",
+            toName: "All",
+            fromAddress: "1:1/140",
+            toAddress: "1:1/140",
+            subject: "The Echo",
+            date: Date(),
+            dateString: "26 Oct 13  17:44:00",
+            body: "Hi All!",
+            kludges: [],
+            msgId: "1:1/140 00000002",
+            replyId: nil,
+            isRead: false
+        )
+        _ = storage.addMessages([netMsg, echoMsg])
+        let counts = storage.totalUnreadCounts()
+        XCTAssertEqual(counts.netmail, 1)
+        XCTAssertEqual(counts.echoes, 1)
+
+        // Verify useFixedWidthFont defaults to false and persists when enabled
+        let suiteName = "AftershockFontTest_\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            XCTFail("Failed to create isolated UserDefaults suite")
+            return
+        }
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        var raw = SettingsHelper.RawSettings.defaults()
+        XCTAssertFalse(raw.useFixedWidthFont)
+        raw.sysopName = "Rudi"
+        raw.stationName = "Point"
+        raw.location = "Belgium"
+        raw.ftnAddrs = "2:292/854.1"
+        raw.uplinkFtnAddr = "2:292/854"
+        raw.uplinkInetAddr = "binkd.example.org"
+        raw.useFixedWidthFont = true
+
+        let saved = try SettingsHelper.saveSettings(raw, to: defaults)
+        XCTAssertTrue(saved.useFixedWidthFont)
+        let reloaded = try SettingsHelper.retrieveSettings(from: defaults)
+        XCTAssertTrue(reloaded.useFixedWidthFont)
+    }
+
+    func testPollCrashSafetyRegressions() {
+        // Negative file size in malformed M_FILE must be rejected
+        XCTAssertNil(BinkpFileInfo.parse("bad.pkt -5 1700000000 0"))
+        XCTAssertNotNil(BinkpFileInfo.parse("good.pkt 0 1700000000 0"))
+
+        // Concurrent rapid logging and snapshot reading must stay consistent without crashing
+        let group = DispatchGroup()
+        let bgQueue = DispatchQueue(label: "com.asvcorp.Aftershock.TestBurst", attributes: .concurrent)
+        for i in 0..<50 {
+            group.enter()
+            bgQueue.async {
+                Logger.instance.log(message: "Burst line \(i)")
+                _ = Logger.instance.snapshot().map { $0.formattedLine }
+                group.leave()
+            }
+        }
+        XCTAssertEqual(group.wait(timeout: .now() + 5.0), .success)
+        XCTAssertFalse(Logger.instance.snapshot().isEmpty)
+
+        // Truncated/corrupt ZIP data must throw rather than trap
+        XCTAssertThrowsError(try ZipBundleExtractor.extract(data: Data([0x50, 0x4B, 0x05, 0x06] + [UInt8](repeating: 0xFF, count: 18))))
+    }
 }

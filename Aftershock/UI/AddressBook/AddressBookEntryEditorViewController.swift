@@ -43,6 +43,13 @@ final class AddressBookEntryEditorViewController: UITableViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
+        if #available(iOS 13.0, *) {
+            overrideUserInterfaceStyle = .light
+        }
+        view.backgroundColor = AfterShockTheme.screenBackground
+        tableView.backgroundColor = AfterShockTheme.screenBackground
+        tableView.separatorColor = AfterShockTheme.rowSeparator
+
         navigationItem.leftBarButtonItem = UIBarButtonItem(
             barButtonSystemItem: .cancel,
             target: self,
