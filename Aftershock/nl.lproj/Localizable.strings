@@ -1,7 +1,198 @@
-/* 
-  Localizable.strings
+/*
+  Localizable.strings (Dutch - Nederlands)
   Aftershock
-
-  Created by Anatoly Vdovichev on 21/04/2019.
-  Copyright © 2019 ASVCorp. All rights reserved.
 */
+
+/* Tabs & Navigation */
+"Console" = "Console";
+"Areas" = "Gebieden";
+"Address Book" = "Adresboek";
+"Settings" = "Instellingen";
+
+/* Console & Polling */
+"Poll" = "Pollen";
+"Toss" = "Verwerken";
+"Tossing…" = "Verwerken…";
+"Clear" = "Wissen";
+"Cancel" = "Annuleren";
+"OK" = "OK";
+"Error" = "Fout";
+"Node: %@ → Boss: %@" = "Node: %@ → Boss: %@";
+"Binkp: %@:%d | Out: %d In: %d" = "Binkp: %@:%d | Uit: %d In: %d";
+"Not configured — tap here or open Settings to set your FidoNet node & boss." = "Niet geconfigureerd — tik hier of open Instellingen om uw FidoNet-node en boss-node in te stellen.";
+"Configuration Required" = "Configuratie vereist";
+"Open Settings" = "Instellingen openen";
+"Poll Failed" = "Pollen mislukt";
+"Poll Now" = "Nu pollen";
+"Later" = "Later";
+"Please open the Settings tab to configure your FidoNet node and boss node" = "Open het tabblad Instellingen om uw FidoNet-node en boss-node in te stellen";
+
+/* Areas & Packet Processing */
+"NETMAIL (Private Mail)" = "NETMAIL (Privéberichten)";
+"%d unread • %d total" = "%d ongelezen • %d totaal";
+"%d message(s)" = "%d bericht(en)";
+"FidoNet Actions" = "FidoNet-acties";
+"Write Netmail" = "Netmail schrijven";
+"Add Echo Area" = "Echogebied toevoegen";
+"Enter the FidoNet echo area tag (e.g. FIDOTEST or RU.FIDONET)." = "Voer de FidoNet-echotag in (bijv. FIDOTEST of BENELUX.SYSOP).";
+"Add" = "Toevoegen";
+"Import .PKT or Mail Bundle" = ".PKT of mailbundel importeren";
+"Toss Inbound Packets" = "Inkomende pakketten verwerken";
+"Import Complete" = "Importeren voltooid";
+"Import Failed" = "Importeren mislukt";
+"Processed %d packet(s): %d message(s) tossed, %d duplicate(s), %d bad." = "%d pakket(ten) verwerkt: %d bericht(en) toegevoegd, %d duplicaat/duplicaten, %d ongeldig.";
+
+/* Messages List, Reader & Composer */
+"Read All" = "Alles gelezen";
+"No messages in this area yet.\nTap Compose to write a message or poll your boss node." = "Nog geen berichten in dit gebied.\nTik op Opstellen om een bericht te schrijven of poll uw boss-node.";
+"[Sent] " = "[Verzonden] ";
+"[Outbox] " = "[Uitvak] ";
+"From:" = "Van:";
+"To:" = "Aan:";
+"Date:" = "Datum:";
+"Subj:" = "Onderw.:";
+"Kludges" = "Kludges";
+"Previous" = "Vorige";
+"Next" = "Volgende";
+"Save Sender" = "Afzender opslaan";
+"Saved to Address Book" = "Opgeslagen in adresboek";
+"Reply Options" = "Antwoordopties";
+"Reply in %@" = "Antwoorden in %@";
+"Reply Privately via Netmail" = "Privé antwoorden via Netmail";
+"New in %@" = "Nieuw in %@";
+"Send / Pack" = "Verzenden / Inpakken";
+"To (Name)" = "Aan (Naam)";
+"Destination FTN Address (e.g. 2:292/854)" = "FTN-bestemmingsadres (bijv. 2:292/854)";
+"Subject" = "Onderwerp";
+"Hello %@!" = "Hallo %@!";
+"Please configure your FidoNet settings first." = "Configureer eerst uw FidoNet-instellingen.";
+"Recipient name cannot be empty." = "Naam van de ontvanger mag niet leeg zijn.";
+"Invalid destination FTN address." = "Ongeldig FTN-bestemmingsadres.";
+"Subject cannot be empty." = "Onderwerp mag niet leeg zijn.";
+"Packet Created" = "Pakket aangemaakt";
+"Saved outbound packet %@. Poll your boss node now to transmit it?" = "Uitgaand pakket %@ opgeslagen. Nu uw boss-node pollen om het te verzenden?";
+"Cannot Pack Message" = "Kan bericht niet inpakken";
+
+/* Local FidoNet Address Book */
+"Select Node or Point" = "Kies node of point";
+"All" = "Alles";
+"Nodes" = "Nodes";
+"Points" = "Points";
+"Node" = "Node";
+"Point" = "Point";
+"Add Boss" = "Boss toevoegen";
+"Search name, node, or point…" = "Zoek op naam, node of point…";
+"No FidoNet nodes or points saved yet.\nTap + to add a node or point." = "Nog geen FidoNet-nodes of points opgeslagen.\nTik op + om een node of point toe te voegen.";
+"No Boss Node Configured" = "Geen boss-node geconfigureerd";
+"Configure your Boss Node in Settings first." = "Stel eerst uw boss-node in bij Instellingen.";
+"Configured Boss Node" = "Geconfigureerde boss-node";
+"Boss Node (from Settings)" = "Boss-node (uit Instellingen)";
+"New Address Book Entry" = "Nieuw adresboekitem";
+"Edit Contact" = "Contact bewerken";
+"Copy FTN Address" = "FTN-adres kopiëren";
+"Delete" = "Verwijderen";
+"Invalid Entry" = "Ongeldige invoer";
+"Contact name cannot be empty" = "Contactnaam mag niet leeg zijn";
+"Invalid FidoNet node or point address" = "Ongeldig FidoNet-node- of pointadres";
+"Enter a valid FidoNet node address (e.g. 2:292/854) or point address (e.g. 2:292/854.1)." = "Voer een geldig FidoNet-nodeadres (bijv. 2:292/854) of pointadres (bijv. 2:292/854.1) in.";
+"Sysop / Recipient Name" = "Sysop / Naam ontvanger";
+"e.g. John Doe or AreaFix" = "bijv. Jan Jansen of AreaFix";
+"FidoNet Address (Node / Point)" = "FidoNet-adres (Node / Point)";
+"Station / BBS Name" = "Systeem- / BBS-naam";
+"Notes" = "Notities";
+"Optional" = "Optioneel";
+
+/* Settings Screen */
+"Reload" = "Herladen";
+"Settings Saved" = "Instellingen opgeslagen";
+"Your node %@ is configured to poll boss %@ at %@:%d." = "Uw node %@ is geconfigureerd om boss %@ te pollen op %@:%d.";
+"Invalid Setting" = "Ongeldige instelling";
+"Reset Settings" = "Instellingen resetten";
+"Reset all fields to their default values? Tap Save afterward to persist." = "Alle velden terugzetten naar standaardwaarden? Tik daarna op Bewaar om op te slaan.";
+"Reset" = "Resetten";
+"Reset to Default Values" = "Terugzetten naar standaardwaarden";
+"Show" = "Toon";
+"Hide" = "Verberg";
+
+"FidoNet Node & Boss Node" = "FidoNet-node & Boss-node";
+"Personal & Station Settings" = "Persoonlijke & systeeminstellingen";
+"Binkd / Polling Settings" = "Binkd / Poll-instellingen";
+"Messages Composing" = "Berichten opstellen";
+"Appearance & Data Storage" = "Weergave & gegevensopslag";
+
+"Enter your FidoNet node/point address (space-separated for AKAs, e.g. 2:292/854.1) and your boss/uplink node number (e.g. 2:292/854). Leave Packet Password empty to reuse the Boss Session Password." = "Voer uw FidoNet-node-/pointadres in (gescheiden door spaties voor AKA's, bijv. 2:292/854.1) en uw boss-/uplink-nodenummer (bijv. 2:292/854). Laat Pakketwachtwoord leeg om het Boss-sessiewachtwoord te hergebruiken.";
+"CRAM-MD5 encrypts authentication with binkd servers that advertise OPT CRAM-MD5." = "CRAM-MD5 versleutelt de authenticatie met binkd-servers die OPT CRAM-MD5 ondersteunen.";
+"CRAM-MD5 encrypts authentication with binkd servers that advertise OPT CRAM-MD5. Enable Scheduled Auto-Poll to automatically poll your boss node at configured daily times." = "CRAM-MD5 versleutelt de authenticatie met binkd-servers die OPT CRAM-MD5 ondersteunen. Schakel Automatisch pollen op schema in om uw boss-node automatisch op ingestelde tijdstippen te pollen.";
+"Auto-poll: ON (next at %@)" = "Auto-poll: AAN (volgende om %@)";
+"Scheduled Auto-Poll" = "Automatisch pollen op schema";
+"Scheduled Poll Times" = "Geplande polltijden";
+"None" = "Geen";
+"Daily Poll Schedule (24h)" = "Dagelijks pollschema (24u)";
+"Quick Presets" = "Snelle voorinstellingen";
+"Tap + to add a time, tap a time to adjust it, or swipe left to delete. Remember to tap Save in Settings after making changes." = "Tik op + om een tijd toe te voegen, tik op een tijd om aan te passen of veeg naar links om te verwijderen. Vergeet niet op Bewaar te tikken bij Instellingen.";
+"Scheduled polls run automatically while Aftershock is open and via iOS Background App Refresh when in the background." = "Geplande polls worden automatisch uitgevoerd terwijl Aftershock open is en via iOS Ververs op achtergrond wanneer de app op de achtergrond staat.";
+"No poll times configured" = "Geen polltijden ingesteld";
+"Morning & Evening" = "Ochtend & Avond";
+"Every 6 Hours" = "Elke 6 uur";
+"Every 4 Hours" = "Elke 4 uur";
+"Select Poll Time" = "Kies polltijd";
+"Invalid scheduled poll time format (use HH:mm, e.g. 08:00, 20:00)" = "Ongeldig tijdformaat voor automatisch pollen (gebruik UU:mm, bijv. 08:00, 20:00)";
+"Add at least one scheduled poll time when automatic polling is enabled" = "Voeg minstens één geplande polltijd toe wanneer automatisch pollen is ingeschakeld";
+
+"Your FidoNet Node Number" = "Uw FidoNet-nodenummer";
+"Boss Node Number" = "Boss-nodenummer";
+"Boss Hostname / IP" = "Boss hostnaam / IP";
+"Boss Binkp TCP Port" = "Boss Binkp TCP-poort";
+"Boss Session Password" = "Boss sessiewachtwoord";
+"Binkp password" = "Binkp-wachtwoord";
+"Packet Password (max 8)" = "Pakketwachtwoord (max. 8)";
+"Optional (defaults to session pwd)" = "Optioneel (gebruikt sessiewachtwoord)";
+"Station Attributes (NDL)" = "Systeemattributen (NDL)";
+"Your Name (Sysop)" = "Uw naam (Sysop)";
+"Station Name" = "Systeemnaam";
+"Station Location" = "Locatie van het station";
+"Use CRAM-MD5 Authentication" = "CRAM-MD5-authenticatie gebruiken";
+"Auto-Toss After Poll" = "Automatisch verwerken na poll";
+"Connection Timeout (sec)" = "Verbindingstime-out (sec)";
+"Origin" = "Origin";
+"Up to 56 characters" = "Maximaal 56 tekens";
+"Custom Tearline" = "Aangepaste tearline";
+"Optional tearline" = "Optionele tearline";
+"Codepage" = "Tekenset (Codepage)";
+"Device settings" = "Toestelinstellingen";
+"CP437 (Western Europe and USA)" = "CP437 (West-Europa en VS)";
+"CP866 (Cyrillic)" = "CP866 (Cyrillisch)";
+"CP850 (Multilingual Latin-1)" = "CP850 (Meertalig Latin-1)";
+"CP1251 (Windows Cyrillic)" = "CP1251 (Windows Cyrillisch)";
+"UTF-8 (Unicode)" = "UTF-8 (Unicode)";
+"Replace Russian Н with H (CP866)" = "Russische Н vervangen door H (CP866)";
+"New Message Header" = "Koptekst nieuw bericht";
+"e.g. Hello %to%!" = "bijv. Hallo %to%!";
+"Reply Header" = "Koptekst antwoord";
+"e.g. On %date%, %from% wrote:" = "bijv. Op %date% schreef %from%:";
+"Signature" = "Handtekening";
+"e.g. Best regards, ..." = "bijv. Met vriendelijke groet, ...";
+"Message Font Size" = "Lettergrootte berichten";
+"Max Messages per Area" = "Max. aantal berichten per gebied";
+
+/* Settings Validation Errors */
+"User name is not specified" = "Gebruikersnaam is niet opgegeven";
+"User name must be no longer than 36 symbols" = "Gebruikersnaam mag niet langer zijn dan 36 tekens";
+"Station name is not specified" = "Systeemnaam is niet opgegeven";
+"Station name is longer than 64 symbols" = "Systeemnaam mag niet langer zijn dan 64 tekens";
+"Primary location of the station if not specified" = "Locatie van het station is niet opgegeven";
+"Primary station location is longer than 72 symbols" = "Locatie van het station mag niet langer zijn dan 72 tekens";
+"FTN-addresses of the station are not specified" = "Uw FidoNet-nodeadres is niet opgegeven";
+"Malformed FTN-addresses of the station" = "Ongeldig FidoNet-nodeadres";
+"Nodelist attributes contain disallowed characters" = "Systeemattributen bevatten ongeldige tekens";
+"FTN-addresses of uplink node is not specified" = "Boss-/uplink-FidoNet-adres is niet opgegeven";
+"Malformed FTN-addresses of uplink node" = "Ongeldig boss-/uplink-FidoNet-adres";
+"Uplink Inet address not set" = "Internetadres van uw boss/uplink is niet opgegeven";
+"Uplink inet address is incorrect" = "Internetadres van uw boss/uplink is ongeldig";
+"Uplink TCP port is not set" = "TCP-poort van uw boss/uplink is niet opgegeven";
+"Incorrect uplink TCP port is specified" = "Ongeldige TCP-poort voor uw boss/uplink";
+"Packet password must be no longer than 8 characters" = "Pakketwachtwoord mag maximaal 8 tekens lang zijn";
+"Connection timeout must be between 5 and 300 seconds" = "Verbindingstime-out moet tussen 5 en 300 seconden liggen";
+"Origin text must be not longer than 56 symbols" = "Origin mag niet langer zijn dan 56 tekens";
+"Tearline must be not longer than 64 symbols" = "Tearline mag niet langer zijn dan 64 tekens";
+"Incorrect value of default maximum messages number" = "Ongeldige waarde voor maximum aantal berichten";

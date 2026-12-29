@@ -1,6 +1,5 @@
-
 /* Class = "UILabel"; text = "Label"; ObjectID = "7KG-pH-3Gm"; */
-"7KG-pH-3Gm.text" = "Label";
+"7KG-pH-3Gm.text" = "Regel";
 
 /* Class = "UIViewController"; title = "Main Screen"; ObjectID = "BYZ-38-t0r"; */
-"BYZ-38-t0r.title" = "Main Screen";
+"BYZ-38-t0r.title" = "Console";

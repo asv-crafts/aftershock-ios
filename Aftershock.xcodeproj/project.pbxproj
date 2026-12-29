@@ -26,6 +26,27 @@
 		6F52E52E226CBB99000C47F0 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6F52E52C226CBB98000C47F0 /* Localizable.strings */; };
 		6FE4E792226B352300C9A5E0 /* ConsoleLine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FE4E791226B352300C9A5E0 /* ConsoleLine.swift */; };
 		6FFBA3BB226E068B00CB7CDD /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 6FFBA3B9226E068B00CB7CDD /* Main.storyboard */; };
+		6FA100022B00000100AA0001 /* MD5.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100012B00000100AA0001 /* MD5.swift */; };
+		6FA100042B00000100AA0001 /* FidoCodepage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100032B00000100AA0001 /* FidoCodepage.swift */; };
+		6FA100062B00000100AA0001 /* ZipBundleExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100052B00000100AA0001 /* ZipBundleExtractor.swift */; };
+		6FA100082B00000100AA0001 /* FidoPacket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100072B00000100AA0001 /* FidoPacket.swift */; };
+		6FA1000A2B00000100AA0001 /* MailStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100092B00000100AA0001 /* MailStorage.swift */; };
+		6FA1000C2B00000100AA0001 /* PacketProcessor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA1000B2B00000100AA0001 /* PacketProcessor.swift */; };
+		6FA1000E2B00000100AA0001 /* PollManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA1000D2B00000100AA0001 /* PollManager.swift */; };
+		6FA100102B00000100AA0001 /* BinkpFrame.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA1000F2B00000100AA0001 /* BinkpFrame.swift */; };
+		6FA100122B00000100AA0001 /* TCPSocket.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100112B00000100AA0001 /* TCPSocket.swift */; };
+		6FA100142B00000100AA0001 /* BinkpClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100132B00000100AA0001 /* BinkpClient.swift */; };
+		6FA100162B00000100AA0001 /* SettingsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100152B00000100AA0001 /* SettingsViewController.swift */; };
+		6FA100182B00000100AA0001 /* AreasViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100172B00000100AA0001 /* AreasViewController.swift */; };
+		6FA1001A2B00000100AA0001 /* MessageListViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100192B00000100AA0001 /* MessageListViewController.swift */; };
+		6FA1001C2B00000100AA0001 /* MessageDetailViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA1001B2B00000100AA0001 /* MessageDetailViewController.swift */; };
+		6FA1001E2B00000100AA0001 /* ComposeMessageViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA1001D2B00000100AA0001 /* ComposeMessageViewController.swift */; };
+		6FA100202B00000100AA0001 /* BinkpAndPacketTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA1001F2B00000100AA0001 /* BinkpAndPacketTests.swift */; };
+		6FA100222B00000100AA0001 /* AddressBookStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100212B00000100AA0001 /* AddressBookStorage.swift */; };
+		6FA100242B00000100AA0001 /* AddressBookViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100232B00000100AA0001 /* AddressBookViewController.swift */; };
+		6FA100262B00000100AA0001 /* AddressBookEntryEditorViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100252B00000100AA0001 /* AddressBookEntryEditorViewController.swift */; };
+		6FA100282B00000100AA0001 /* PollScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100272B00000100AA0001 /* PollScheduler.swift */; };
+		6FA1002A2B00000100AA0001 /* ScheduledPollTimesViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA100292B00000100AA0001 /* ScheduledPollTimesViewController.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -77,6 +98,27 @@
 		6FFBA3BC226E06F600CB7CDD /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = Aftershock/en.lproj/Main.strings; sourceTree = "<group>"; };
 		6FFBA3BD226E06F900CB7CDD /* nl */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = nl; path = Aftershock/nl.lproj/Main.strings; sourceTree = "<group>"; };
 		6FFBA3BE226E06FB00CB7CDD /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = Aftershock/ru.lproj/Main.strings; sourceTree = "<group>"; };
+		6FA100012B00000100AA0001 /* MD5.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MD5.swift; sourceTree = "<group>"; };
+		6FA100032B00000100AA0001 /* FidoCodepage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FidoCodepage.swift; sourceTree = "<group>"; };
+		6FA100052B00000100AA0001 /* ZipBundleExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ZipBundleExtractor.swift; sourceTree = "<group>"; };
+		6FA100072B00000100AA0001 /* FidoPacket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FidoPacket.swift; sourceTree = "<group>"; };
+		6FA100092B00000100AA0001 /* MailStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MailStorage.swift; sourceTree = "<group>"; };
+		6FA1000B2B00000100AA0001 /* PacketProcessor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PacketProcessor.swift; sourceTree = "<group>"; };
+		6FA1000D2B00000100AA0001 /* PollManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PollManager.swift; sourceTree = "<group>"; };
+		6FA1000F2B00000100AA0001 /* BinkpFrame.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BinkpFrame.swift; sourceTree = "<group>"; };
+		6FA100112B00000100AA0001 /* TCPSocket.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TCPSocket.swift; sourceTree = "<group>"; };
+		6FA100132B00000100AA0001 /* BinkpClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BinkpClient.swift; sourceTree = "<group>"; };
+		6FA100152B00000100AA0001 /* SettingsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewController.swift; sourceTree = "<group>"; };
+		6FA100172B00000100AA0001 /* AreasViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AreasViewController.swift; sourceTree = "<group>"; };
+		6FA100192B00000100AA0001 /* MessageListViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageListViewController.swift; sourceTree = "<group>"; };
+		6FA1001B2B00000100AA0001 /* MessageDetailViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MessageDetailViewController.swift; sourceTree = "<group>"; };
+		6FA1001D2B00000100AA0001 /* ComposeMessageViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposeMessageViewController.swift; sourceTree = "<group>"; };
+		6FA1001F2B00000100AA0001 /* BinkpAndPacketTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BinkpAndPacketTests.swift; sourceTree = "<group>"; };
+		6FA100212B00000100AA0001 /* AddressBookStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressBookStorage.swift; sourceTree = "<group>"; };
+		6FA100232B00000100AA0001 /* AddressBookViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressBookViewController.swift; sourceTree = "<group>"; };
+		6FA100252B00000100AA0001 /* AddressBookEntryEditorViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddressBookEntryEditorViewController.swift; sourceTree = "<group>"; };
+		6FA100272B00000100AA0001 /* PollScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PollScheduler.swift; sourceTree = "<group>"; };
+		6FA100292B00000100AA0001 /* ScheduledPollTimesViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScheduledPollTimesViewController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -128,6 +170,8 @@
 		6F0074DC2247EA2000A12459 /* Aftershock */ = {
 			isa = PBXGroup;
 			children = (
+				6FA101012B00000100AA0001 /* Binkp */,
+				6FA101022B00000100AA0001 /* FidoNet */,
 				6F709D56226C0522002BCE8D /* Utils */,
 				6F00751522619ECC00A12459 /* UI */,
 				6F00750E2247EE2E00A12459 /* Models */,
@@ -147,6 +191,7 @@
 			children = (
 				6F0074F52247EA2F00A12459 /* AftershockTests.swift */,
 				6F00751122493D8400A12459 /* FTNAddressTest.swift */,
+				6FA1001F2B00000100AA0001 /* BinkpAndPacketTests.swift */,
 				6F0074F72247EA2F00A12459 /* Info.plist */,
 			);
 			path = AftershockTests;
@@ -174,6 +219,9 @@
 			isa = PBXGroup;
 			children = (
 				6FE4E790226B339B00C9A5E0 /* MainScreen */,
+				6FA101062B00000100AA0001 /* Settings */,
+				6FA101072B00000100AA0001 /* Messages */,
+				6FA101082B00000100AA0001 /* AddressBook */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -199,6 +247,8 @@
 		6F709D56226C0522002BCE8D /* Utils */ = {
 			isa = PBXGroup;
 			children = (
+				6FA101042B00000100AA0001 /* Crypto */,
+				6FA101052B00000100AA0001 /* Encoding */,
 				6F52E527226CB307000C47F0 /* Settings */,
 				6F52E524226C0B44000C47F0 /* Logging */,
 				6F52E520226C0609000C47F0 /* Queue.swift */,
@@ -213,6 +263,83 @@
 				6FE4E791226B352300C9A5E0 /* ConsoleLine.swift */,
 			);
 			path = MainScreen;
+			sourceTree = "<group>";
+		};
+		6FA101012B00000100AA0001 /* Binkp */ = {
+			isa = PBXGroup;
+			children = (
+				6FA1000F2B00000100AA0001 /* BinkpFrame.swift */,
+				6FA100112B00000100AA0001 /* TCPSocket.swift */,
+				6FA100132B00000100AA0001 /* BinkpClient.swift */,
+			);
+			path = Binkp;
+			sourceTree = "<group>";
+		};
+		6FA101022B00000100AA0001 /* FidoNet */ = {
+			isa = PBXGroup;
+			children = (
+				6FA101032B00000100AA0001 /* Storage */,
+				6FA100052B00000100AA0001 /* ZipBundleExtractor.swift */,
+				6FA100072B00000100AA0001 /* FidoPacket.swift */,
+				6FA1000B2B00000100AA0001 /* PacketProcessor.swift */,
+				6FA1000D2B00000100AA0001 /* PollManager.swift */,
+				6FA100272B00000100AA0001 /* PollScheduler.swift */,
+			);
+			path = FidoNet;
+			sourceTree = "<group>";
+		};
+		6FA101032B00000100AA0001 /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				6FA100092B00000100AA0001 /* MailStorage.swift */,
+				6FA100212B00000100AA0001 /* AddressBookStorage.swift */,
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		6FA101042B00000100AA0001 /* Crypto */ = {
+			isa = PBXGroup;
+			children = (
+				6FA100012B00000100AA0001 /* MD5.swift */,
+			);
+			path = Crypto;
+			sourceTree = "<group>";
+		};
+		6FA101052B00000100AA0001 /* Encoding */ = {
+			isa = PBXGroup;
+			children = (
+				6FA100032B00000100AA0001 /* FidoCodepage.swift */,
+			);
+			path = Encoding;
+			sourceTree = "<group>";
+		};
+		6FA101062B00000100AA0001 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				6FA100152B00000100AA0001 /* SettingsViewController.swift */,
+				6FA100292B00000100AA0001 /* ScheduledPollTimesViewController.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		6FA101072B00000100AA0001 /* Messages */ = {
+			isa = PBXGroup;
+			children = (
+				6FA100172B00000100AA0001 /* AreasViewController.swift */,
+				6FA100192B00000100AA0001 /* MessageListViewController.swift */,
+				6FA1001B2B00000100AA0001 /* MessageDetailViewController.swift */,
+				6FA1001D2B00000100AA0001 /* ComposeMessageViewController.swift */,
+			);
+			path = Messages;
+			sourceTree = "<group>";
+		};
+		6FA101082B00000100AA0001 /* AddressBook */ = {
+			isa = PBXGroup;
+			children = (
+				6FA100232B00000100AA0001 /* AddressBookViewController.swift */,
+				6FA100252B00000100AA0001 /* AddressBookEntryEditorViewController.swift */,
+			);
+			path = AddressBook;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -361,6 +488,26 @@
 				6FE4E792226B352300C9A5E0 /* ConsoleLine.swift in Sources */,
 				6F06C1672279545C007B443D /* GlobalSettings.swift in Sources */,
 				6F52E523226C0AA2000C47F0 /* Logger.swift in Sources */,
+				6FA100022B00000100AA0001 /* MD5.swift in Sources */,
+				6FA100042B00000100AA0001 /* FidoCodepage.swift in Sources */,
+				6FA100062B00000100AA0001 /* ZipBundleExtractor.swift in Sources */,
+				6FA100082B00000100AA0001 /* FidoPacket.swift in Sources */,
+				6FA1000A2B00000100AA0001 /* MailStorage.swift in Sources */,
+				6FA1000C2B00000100AA0001 /* PacketProcessor.swift in Sources */,
+				6FA1000E2B00000100AA0001 /* PollManager.swift in Sources */,
+				6FA100102B00000100AA0001 /* BinkpFrame.swift in Sources */,
+				6FA100122B00000100AA0001 /* TCPSocket.swift in Sources */,
+				6FA100142B00000100AA0001 /* BinkpClient.swift in Sources */,
+				6FA100162B00000100AA0001 /* SettingsViewController.swift in Sources */,
+				6FA100182B00000100AA0001 /* AreasViewController.swift in Sources */,
+				6FA1001A2B00000100AA0001 /* MessageListViewController.swift in Sources */,
+				6FA1001C2B00000100AA0001 /* MessageDetailViewController.swift in Sources */,
+				6FA1001E2B00000100AA0001 /* ComposeMessageViewController.swift in Sources */,
+				6FA100222B00000100AA0001 /* AddressBookStorage.swift in Sources */,
+				6FA100242B00000100AA0001 /* AddressBookViewController.swift in Sources */,
+				6FA100262B00000100AA0001 /* AddressBookEntryEditorViewController.swift in Sources */,
+				6FA100282B00000100AA0001 /* PollScheduler.swift in Sources */,
+				6FA1002A2B00000100AA0001 /* ScheduledPollTimesViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -370,6 +517,7 @@
 			files = (
 				6F0074F62247EA2F00A12459 /* AftershockTests.swift in Sources */,
 				6F00751222493D8400A12459 /* FTNAddressTest.swift in Sources */,
+				6FA100202B00000100AA0001 /* BinkpAndPacketTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -482,7 +630,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 10.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -538,7 +686,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 10.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -561,7 +709,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.asvcorp.Aftershock;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 4.2;
+				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -579,7 +727,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.asvcorp.Aftershock;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 4.2;
+				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -599,7 +747,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.asvcorp.AftershockTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 4.2;
+				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Aftershock.app/Aftershock";
 			};
@@ -620,7 +768,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.asvcorp.AftershockTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 4.2;
+				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Aftershock.app/Aftershock";
 			};
@@ -640,7 +788,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.asvcorp.AftershockUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 4.2;
+				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = Aftershock;
 			};
@@ -660,7 +808,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.asvcorp.AftershockUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_VERSION = 4.2;
+				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = Aftershock;
 			};

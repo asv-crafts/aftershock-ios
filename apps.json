@@ -1,0 +1,68 @@
+{
+  "name": "AfterShock iOS",
+  "identifier": "com.asvcorp.Aftershock.source",
+  "subtitle": "FidoNet Binkp Mailer & Reader for iOS",
+  "description": "Official BariStore / AltStore source for AfterShock iOS — a native FidoNet point mailer and message reader with Binkp (binkd) polling, Type 2+ packet & ARCmail bundle tossing, scheduled auto-polling, a local FidoNet address book, and full Dutch localization.",
+  "iconURL": "https://raw.githubusercontent.com/ruditimmermans/aftershock-ios/master/Aftershock/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+  "website": "https://github.com/ruditimmermans/aftershock-ios",
+  "tintColor": "15337F",
+  "featuredApps": [
+    "com.asvcorp.Aftershock"
+  ],
+  "apps": [
+    {
+      "name": "AfterShock",
+      "bundleIdentifier": "com.asvcorp.Aftershock",
+      "developerName": "Rudi Timmermans",
+      "subtitle": "FidoNet Binkp Mailer & Message Reader",
+      "localizedDescription": "AfterShock for iOS is a native FidoNet point mailer and message reader.\n\n• Poll your FidoNet boss via Binkp (binkd) with CRAM-MD5 & plain-text authentication\n• Process FTS-0001 / FSC-0039 Type 2+ .PKT packets and ZIP ARCmail bundles (.mo0–.su9)\n• Read & write Netmail and Echomail with quote highlighting, kludges, and codepages (CP437, CP866, CP850, CP1251, UTF-8)\n• Local FidoNet Address Book for nodes and points, selectable directly in the message editor\n• Automatic scheduled polling at configurable daily times\n• In-app Settings for your node number, boss node number, and all preferences\n• Fully translated into Dutch (Nederlands) and English",
+      "iconURL": "https://raw.githubusercontent.com/ruditimmermans/aftershock-ios/master/Aftershock/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+      "tintColor": "15337F",
+      "category": "utilities",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "1",
+          "date": "2026-12-29T10:15:00Z",
+          "localizedDescription": "AfterShock iOS 1.0.0:\n• Binkp (binkd) polling client with CRAM-MD5 authentication and full-duplex packet transfer\n• FTS-0001 / FSC-0039 Type 2+ .PKT parser/writer and PKZIP ARCmail bundle extraction\n• Read & write Netmail and Echomail with quote coloring, prev/next navigation, and kludge viewer\n• Local FidoNet Address Book with node/point picker inside the message editor\n• Scheduled automatic boss polling at configurable daily times (foreground timer + iOS Background App Refresh)\n• Full in-app Settings screen (node number, boss node number, passwords, codepages, templates)\n• Full Dutch (Nederlands) localization",
+          "downloadURL": "https://github.com/ruditimmermans/aftershock-ios/releases/download/v1.0.0/Aftershock-1.0.0-unsigned.ipa",
+          "size": 1000000,
+          "minOSVersion": "12.0"
+        }
+      ],
+      "releaseChannels": [
+        {
+          "track": "stable",
+          "releases": [
+            {
+              "version": "1.0.0",
+              "buildVersion": "1",
+              "date": "2026-12-29T10:15:00Z",
+              "localizedDescription": "AfterShock iOS 1.0.0:\n• Binkp (binkd) polling client with CRAM-MD5 authentication and full-duplex packet transfer\n• FTS-0001 / FSC-0039 Type 2+ .PKT parser/writer and PKZIP ARCmail bundle extraction\n• Read & write Netmail and Echomail with quote coloring, prev/next navigation, and kludge viewer\n• Local FidoNet Address Book with node/point picker inside the message editor\n• Scheduled automatic boss polling at configurable daily times (foreground timer + iOS Background App Refresh)\n• Full in-app Settings screen (node number, boss node number, passwords, codepages, templates)\n• Full Dutch (Nederlands) localization",
+              "downloadURL": "https://github.com/ruditimmermans/aftershock-ios/releases/download/v1.0.0/Aftershock-1.0.0-unsigned.ipa",
+              "size": 1000000,
+              "minOSVersion": "12.0"
+            }
+          ]
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSLocalNetworkUsageDescription": "Aftershock connects to FidoNet binkd servers on your local network or the internet using the Binkp protocol."
+        }
+      }
+    }
+  ],
+  "news": [
+    {
+      "title": "AfterShock iOS 1.0.0 Released",
+      "identifier": "aftershock-ios-1.0.0",
+      "caption": "Now featuring Binkp (binkd) polling, Type 2+ packet & ARCmail bundle tossing, scheduled auto-poll, local Address Book, and full Dutch localization.",
+      "date": "2026-12-29T10:15:00Z",
+      "tintColor": "15337F",
+      "appID": "com.asvcorp.Aftershock",
+      "notify": true
+    }
+  ]
+}

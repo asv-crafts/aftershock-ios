@@ -12,16 +12,16 @@ import Foundation
 public class Logger {
 
     public static let NOTIFICATION_KEY = "log"
-    private static let CAPACITY = 100
+    private static let CAPACITY = 500
 
     /// Log data storage
     private var data: Queue<LogMessage>
 
     /// Queue for making Logger thread-safe
     private let accessQueue = DispatchQueue(label: "SynchronizedLoggerAccess")
-    
+
     /// Instance of the Logger
-    static let instance = Logger()
+    public static let instance = Logger()
 
     private init() {
         data = Queue()
@@ -29,14 +29,18 @@ public class Logger {
 
     /// count of messages in the log
     public var count: Int {
-        return data.count
+        var result = 0
+        accessQueue.sync {
+            result = data.count
+        }
+        return result
     }
 
     /// Put a message to the log
     public func log(message: String) {
         accessQueue.async {
             // put message to storage //
-            self.data.enqueue(LogMessage(timestamp: NSDate().timeIntervalSince1970,
+            self.data.enqueue(LogMessage(timestamp: Date().timeIntervalSince1970,
                                     message: message))
 
             // drop old messages keeping amount of data within defined capacity
@@ -45,6 +49,16 @@ public class Logger {
             }
 
             // send notification that log has been changed //
+            let notification = Notification(
+                name: Notification.Name(Logger.NOTIFICATION_KEY))
+            NotificationCenter.default.post(notification)
+        }
+    }
+
+    /// Clear all messages from the log
+    public func clear() {
+        accessQueue.async {
+            self.data.removeAll()
             let notification = Notification(
                 name: Notification.Name(Logger.NOTIFICATION_KEY))
             NotificationCenter.default.post(notification)

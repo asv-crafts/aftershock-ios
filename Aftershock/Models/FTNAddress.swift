@@ -9,10 +9,10 @@
 import Foundation
 
 /// A FRL-1002 compliant Fidonet address
-public class FTNAddress {
+public class FTNAddress: Equatable, Hashable, CustomStringConvertible {
 
-    public static let defaultZone = 1;
-    public static let defaultDomain = "fidonet";
+    public static let defaultZone = 1
+    public static let defaultDomain = "fidonet"
 
     enum FTNAddressError: Error {
         case missingNodeField
@@ -44,6 +44,14 @@ public class FTNAddress {
         node = 0
         point = 0
         domain = FTNAddress.defaultDomain
+    }
+
+    public init(zone: Int, net: Int, node: Int, point: Int = 0, domain: String = FTNAddress.defaultDomain) {
+        self.zone = zone
+        self.net = net
+        self.node = node
+        self.point = point
+        self.domain = domain.isEmpty ? FTNAddress.defaultDomain : domain
     }
 
     /// Init object from another instance of FTNAddress
@@ -168,5 +176,58 @@ public class FTNAddress {
                 throw FTNAddressError.domainWithInvalidCharacters
             }
         }
+    }
+
+    public var isPoint: Bool {
+        return point > 0
+    }
+
+    /// Returns the boss node (point = 0) corresponding to this address.
+    public var bossAddress: FTNAddress {
+        return FTNAddress(zone: zone, net: net, node: node, point: 0, domain: domain)
+    }
+
+    /// 3D representation: zone:net/node
+    public var string3D: String {
+        return "\(zone):\(net)/\(node)"
+    }
+
+    /// 4D representation: zone:net/node[.point]
+    public var string4D: String {
+        if point > 0 {
+            return "\(zone):\(net)/\(node).\(point)"
+        }
+        return string3D
+    }
+
+    /// 5D representation: zone:net/node[.point]@domain
+    public var string5D: String {
+        let dom = domain.isEmpty ? FTNAddress.defaultDomain : domain
+        return "\(string4D)@\(dom)"
+    }
+
+    public var description: String {
+        return string4D
+    }
+
+    /// Checks whether zone, net, node, and point match (ignoring domain case).
+    public func matches4D(_ other: FTNAddress) -> Bool {
+        return zone == other.zone && net == other.net && node == other.node && point == other.point
+    }
+
+    public static func == (lhs: FTNAddress, rhs: FTNAddress) -> Bool {
+        return lhs.zone == rhs.zone &&
+            lhs.net == rhs.net &&
+            lhs.node == rhs.node &&
+            lhs.point == rhs.point &&
+            lhs.domain.lowercased() == rhs.domain.lowercased()
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(zone)
+        hasher.combine(net)
+        hasher.combine(node)
+        hasher.combine(point)
+        hasher.combine(domain.lowercased())
     }
 }

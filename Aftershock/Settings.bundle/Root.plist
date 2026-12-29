@@ -138,6 +138,74 @@
 		</dict>
 		<dict>
 			<key>Type</key>
+			<string>PSTextFieldSpecifier</string>
+			<key>Title</key>
+			<string>Packet password (max 8 chars)</string>
+			<key>IsSecure</key>
+			<true/>
+			<key>Key</key>
+			<string>packetPassword</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSToggleSwitchSpecifier</string>
+			<key>Title</key>
+			<string>Use CRAM-MD5 authentication</string>
+			<key>Key</key>
+			<string>useCramMD5</string>
+			<key>DefaultValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSToggleSwitchSpecifier</string>
+			<key>Title</key>
+			<string>Auto-toss packets after poll</string>
+			<key>Key</key>
+			<string>autoTossAfterPoll</string>
+			<key>DefaultValue</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSTextFieldSpecifier</string>
+			<key>Title</key>
+			<string>Connection timeout (sec)</string>
+			<key>Key</key>
+			<string>connectionTimeout</string>
+			<key>AutocorrectionType</key>
+			<string>No</string>
+			<key>KeyboardType</key>
+			<string>NumberPad</string>
+			<key>DefaultValue</key>
+			<string>30</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSToggleSwitchSpecifier</string>
+			<key>Title</key>
+			<string>Scheduled auto-poll</string>
+			<key>Key</key>
+			<string>autoPollEnabled</string>
+			<key>DefaultValue</key>
+			<false/>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSTextFieldSpecifier</string>
+			<key>Title</key>
+			<string>Scheduled poll times (HH:mm)</string>
+			<key>Key</key>
+			<string>autoPollTimes</string>
+			<key>AutocorrectionType</key>
+			<string>No</string>
+			<key>KeyboardType</key>
+			<string>NumbersAndPunctuation</string>
+			<key>DefaultValue</key>
+			<string>08:00, 20:00</string>
+		</dict>
+		<dict>
+			<key>Type</key>
 			<string>PSGroupSpecifier</string>
 			<key>Title</key>
 			<string>Messages composing</string>
@@ -184,12 +252,18 @@
 				<string>Device settings</string>
 				<string>CP437 (Western Europe and USA)</string>
 				<string>CP866 (Cyrillic)</string>
+				<string>CP850 (Multilingual Latin-1)</string>
+				<string>CP1251 (Windows Cyrillic)</string>
+				<string>UTF-8 (Unicode)</string>
 			</array>
 			<key>Values</key>
 			<array>
 				<string>auto</string>
 				<string>CP437</string>
 				<string>CP866</string>
+				<string>CP850</string>
+				<string>CP1251</string>
+				<string>UTF-8</string>
 			</array>
 		</dict>
 		<dict>

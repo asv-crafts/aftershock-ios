@@ -1,14 +1,185 @@
-/* 
-  Localizable.strings
+/*
+  Localizable.strings (English)
   Aftershock
-
-  Created by Anatoly Vdovichev on 21/04/2019.
-  Copyright © 2019 ASVCorp. All rights reserved.
 */
+
+/* Tabs & Navigation */
+"Console" = "Console";
+"Areas" = "Areas";
+"Address Book" = "Address Book";
+"Settings" = "Settings";
+
+/* Console & Polling */
+"Poll" = "Poll";
+"Toss" = "Toss";
+"Tossing…" = "Tossing…";
+"Clear" = "Clear";
+"Cancel" = "Cancel";
+"OK" = "OK";
+"Error" = "Error";
+"Node: %@ → Boss: %@" = "Node: %@ → Boss: %@";
+"Binkp: %@:%d | Out: %d In: %d" = "Binkp: %@:%d | Out: %d In: %d";
+"Not configured — tap here or open Settings to set your FidoNet node & boss." = "Not configured — tap here or open Settings to set your FidoNet node & boss.";
+"Configuration Required" = "Configuration Required";
+"Open Settings" = "Open Settings";
+"Poll Failed" = "Poll Failed";
+"Poll Now" = "Poll Now";
+"Later" = "Later";
+"Please open the Settings tab to configure your FidoNet node and boss node" = "Please open the Settings tab to configure your FidoNet node and boss node";
+
+/* Areas & Packet Processing */
+"NETMAIL (Private Mail)" = "NETMAIL (Private Mail)";
+"%d unread • %d total" = "%d unread • %d total";
+"%d message(s)" = "%d message(s)";
+"FidoNet Actions" = "FidoNet Actions";
+"Write Netmail" = "Write Netmail";
+"Add Echo Area" = "Add Echo Area";
+"Enter the FidoNet echo area tag (e.g. FIDOTEST or RU.FIDONET)." = "Enter the FidoNet echo area tag (e.g. FIDOTEST or RU.FIDONET).";
+"Add" = "Add";
+"Import .PKT or Mail Bundle" = "Import .PKT or Mail Bundle";
+"Toss Inbound Packets" = "Toss Inbound Packets";
+"Import Complete" = "Import Complete";
+"Import Failed" = "Import Failed";
+"Processed %d packet(s): %d message(s) tossed, %d duplicate(s), %d bad." = "Processed %d packet(s): %d message(s) tossed, %d duplicate(s), %d bad.";
+
+/* Messages List, Reader & Composer */
+"Read All" = "Read All";
+"No messages in this area yet.\nTap Compose to write a message or poll your boss node." = "No messages in this area yet.\nTap Compose to write a message or poll your boss node.";
+"[Sent] " = "[Sent] ";
+"[Outbox] " = "[Outbox] ";
+"From:" = "From:";
+"To:" = "To:";
+"Date:" = "Date:";
+"Subj:" = "Subj:";
+"Kludges" = "Kludges";
+"Previous" = "Previous";
+"Next" = "Next";
+"Save Sender" = "Save Sender";
+"Saved to Address Book" = "Saved to Address Book";
+"Reply Options" = "Reply Options";
+"Reply in %@" = "Reply in %@";
+"Reply Privately via Netmail" = "Reply Privately via Netmail";
+"New in %@" = "New in %@";
+"Send / Pack" = "Send / Pack";
+"To (Name)" = "To (Name)";
+"Destination FTN Address (e.g. 2:292/854)" = "Destination FTN Address (e.g. 2:292/854)";
+"Subject" = "Subject";
+"Hello %@!" = "Hello %@!";
+"Please configure your FidoNet settings first." = "Please configure your FidoNet settings first.";
+"Recipient name cannot be empty." = "Recipient name cannot be empty.";
+"Invalid destination FTN address." = "Invalid destination FTN address.";
+"Subject cannot be empty." = "Subject cannot be empty.";
+"Packet Created" = "Packet Created";
+"Saved outbound packet %@. Poll your boss node now to transmit it?" = "Saved outbound packet %@. Poll your boss node now to transmit it?";
+"Cannot Pack Message" = "Cannot Pack Message";
+
+/* Local FidoNet Address Book */
+"Select Node or Point" = "Select Node or Point";
+"All" = "All";
+"Nodes" = "Nodes";
+"Points" = "Points";
+"Node" = "Node";
+"Point" = "Point";
+"Add Boss" = "Add Boss";
+"Search name, node, or point…" = "Search name, node, or point…";
+"No FidoNet nodes or points saved yet.\nTap + to add a node or point." = "No FidoNet nodes or points saved yet.\nTap + to add a node or point.";
+"No Boss Node Configured" = "No Boss Node Configured";
+"Configure your Boss Node in Settings first." = "Configure your Boss Node in Settings first.";
+"Configured Boss Node" = "Configured Boss Node";
+"Boss Node (from Settings)" = "Boss Node (from Settings)";
+"New Address Book Entry" = "New Address Book Entry";
+"Edit Contact" = "Edit Contact";
+"Copy FTN Address" = "Copy FTN Address";
+"Delete" = "Delete";
+"Invalid Entry" = "Invalid Entry";
+"Contact name cannot be empty" = "Contact name cannot be empty";
+"Invalid FidoNet node or point address" = "Invalid FidoNet node or point address";
+"Enter a valid FidoNet node address (e.g. 2:292/854) or point address (e.g. 2:292/854.1)." = "Enter a valid FidoNet node address (e.g. 2:292/854) or point address (e.g. 2:292/854.1).";
+"Sysop / Recipient Name" = "Sysop / Recipient Name";
+"e.g. John Doe or AreaFix" = "e.g. John Doe or AreaFix";
+"FidoNet Address (Node / Point)" = "FidoNet Address (Node / Point)";
+"Station / BBS Name" = "Station / BBS Name";
+"Notes" = "Notes";
+"Optional" = "Optional";
+
+/* Settings Screen */
+"Reload" = "Reload";
+"Settings Saved" = "Settings Saved";
+"Your node %@ is configured to poll boss %@ at %@:%d." = "Your node %@ is configured to poll boss %@ at %@:%d.";
+"Invalid Setting" = "Invalid Setting";
+"Reset Settings" = "Reset Settings";
+"Reset all fields to their default values? Tap Save afterward to persist." = "Reset all fields to their default values? Tap Save afterward to persist.";
+"Reset" = "Reset";
+"Reset to Default Values" = "Reset to Default Values";
+"Show" = "Show";
+"Hide" = "Hide";
+
+"FidoNet Node & Boss Node" = "FidoNet Node & Boss Node";
+"Personal & Station Settings" = "Personal & Station Settings";
+"Binkd / Polling Settings" = "Binkd / Polling Settings";
+"Messages Composing" = "Messages Composing";
+"Appearance & Data Storage" = "Appearance & Data Storage";
+
+"Enter your FidoNet node/point address (space-separated for AKAs, e.g. 2:292/854.1) and your boss/uplink node number (e.g. 2:292/854). Leave Packet Password empty to reuse the Boss Session Password." = "Enter your FidoNet node/point address (space-separated for AKAs, e.g. 2:292/854.1) and your boss/uplink node number (e.g. 2:292/854). Leave Packet Password empty to reuse the Boss Session Password.";
+"CRAM-MD5 encrypts authentication with binkd servers that advertise OPT CRAM-MD5." = "CRAM-MD5 encrypts authentication with binkd servers that advertise OPT CRAM-MD5.";
+"CRAM-MD5 encrypts authentication with binkd servers that advertise OPT CRAM-MD5. Enable Scheduled Auto-Poll to automatically poll your boss node at configured daily times." = "CRAM-MD5 encrypts authentication with binkd servers that advertise OPT CRAM-MD5. Enable Scheduled Auto-Poll to automatically poll your boss node at configured daily times.";
+"Auto-poll: ON (next at %@)" = "Auto-poll: ON (next at %@)";
+"Scheduled Auto-Poll" = "Scheduled Auto-Poll";
+"Scheduled Poll Times" = "Scheduled Poll Times";
+"None" = "None";
+"Daily Poll Schedule (24h)" = "Daily Poll Schedule (24h)";
+"Quick Presets" = "Quick Presets";
+"Tap + to add a time, tap a time to adjust it, or swipe left to delete. Remember to tap Save in Settings after making changes." = "Tap + to add a time, tap a time to adjust it, or swipe left to delete. Remember to tap Save in Settings after making changes.";
+"Scheduled polls run automatically while Aftershock is open and via iOS Background App Refresh when in the background." = "Scheduled polls run automatically while Aftershock is open and via iOS Background App Refresh when in the background.";
+"No poll times configured" = "No poll times configured";
+"Morning & Evening" = "Morning & Evening";
+"Every 6 Hours" = "Every 6 Hours";
+"Every 4 Hours" = "Every 4 Hours";
+"Select Poll Time" = "Select Poll Time";
+"Invalid scheduled poll time format (use HH:mm, e.g. 08:00, 20:00)" = "Invalid scheduled poll time format (use HH:mm, e.g. 08:00, 20:00)";
+"Add at least one scheduled poll time when automatic polling is enabled" = "Add at least one scheduled poll time when automatic polling is enabled";
+
+"Your FidoNet Node Number" = "Your FidoNet Node Number";
+"Boss Node Number" = "Boss Node Number";
+"Boss Hostname / IP" = "Boss Hostname / IP";
+"Boss Binkp TCP Port" = "Boss Binkp TCP Port";
+"Boss Session Password" = "Boss Session Password";
+"Binkp password" = "Binkp password";
+"Packet Password (max 8)" = "Packet Password (max 8)";
+"Optional (defaults to session pwd)" = "Optional (defaults to session pwd)";
+"Station Attributes (NDL)" = "Station Attributes (NDL)";
+"Your Name (Sysop)" = "Your Name (Sysop)";
+"Station Name" = "Station Name";
+"Station Location" = "Station Location";
+"Use CRAM-MD5 Authentication" = "Use CRAM-MD5 Authentication";
+"Auto-Toss After Poll" = "Auto-Toss After Poll";
+"Connection Timeout (sec)" = "Connection Timeout (sec)";
+"Origin" = "Origin";
+"Up to 56 characters" = "Up to 56 characters";
+"Custom Tearline" = "Custom Tearline";
+"Optional tearline" = "Optional tearline";
+"Codepage" = "Codepage";
+"Device settings" = "Device settings";
+"CP437 (Western Europe and USA)" = "CP437 (Western Europe and USA)";
+"CP866 (Cyrillic)" = "CP866 (Cyrillic)";
+"CP850 (Multilingual Latin-1)" = "CP850 (Multilingual Latin-1)";
+"CP1251 (Windows Cyrillic)" = "CP1251 (Windows Cyrillic)";
+"UTF-8 (Unicode)" = "UTF-8 (Unicode)";
+"Replace Russian Н with H (CP866)" = "Replace Russian Н with H (CP866)";
+"New Message Header" = "New Message Header";
+"e.g. Hello %to%!" = "e.g. Hello %to%!";
+"Reply Header" = "Reply Header";
+"e.g. On %date%, %from% wrote:" = "e.g. On %date%, %from% wrote:";
+"Signature" = "Signature";
+"e.g. Best regards, ..." = "e.g. Best regards, ...";
+"Message Font Size" = "Message Font Size";
+"Max Messages per Area" = "Max Messages per Area";
+
+/* Settings Validation Errors */
 "User name is not specified" = "User name is not specified";
-"Sysop name is too long" = "Sysop name is too long";
+"User name must be no longer than 36 symbols" = "User name must be no longer than 36 symbols";
 "Station name is not specified" = "Station name is not specified";
-"Station name is too long" = "Station name is too long";
+"Station name is longer than 64 symbols" = "Station name is longer than 64 symbols";
 "Primary location of the station if not specified" = "Primary location of the station if not specified";
 "Primary station location is longer than 72 symbols" = "Primary station location is longer than 72 symbols";
 "FTN-addresses of the station are not specified" = "FTN-addresses of the station are not specified";
@@ -20,7 +191,8 @@
 "Uplink inet address is incorrect" = "Uplink inet address is incorrect";
 "Uplink TCP port is not set" = "Uplink TCP port is not set";
 "Incorrect uplink TCP port is specified" = "Incorrect uplink TCP port is specified";
+"Packet password must be no longer than 8 characters" = "Packet password must be no longer than 8 characters";
+"Connection timeout must be between 5 and 300 seconds" = "Connection timeout must be between 5 and 300 seconds";
 "Origin text must be not longer than 56 symbols" = "Origin text must be not longer than 56 symbols";
 "Tearline must be not longer than 64 symbols" = "Tearline must be not longer than 64 symbols";
 "Incorrect value of default maximum messages number" = "Incorrect value of maximum messages number for new areas";
-"Please open settings application and enter correct values" = "Please open settings application and enter correct values";

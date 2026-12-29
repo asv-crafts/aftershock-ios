@@ -13,6 +13,17 @@ class ConsoleLine: UITableViewCell {
 
     @IBOutlet weak var lineText: UILabel!
 
+    override func awakeFromNib() {
+        super.awakeFromNib()
+        selectionStyle = .none
+        lineText.font = UIFont(name: "Menlo-Regular", size: 12) ?? UIFont.systemFont(ofSize: 12)
+        if #available(iOS 13.0, *) {
+            backgroundColor = .systemBackground
+            contentView.backgroundColor = .systemBackground
+            lineText.textColor = .label
+        }
+    }
+
     func setText(text: String) {
         lineText.text = text
     }

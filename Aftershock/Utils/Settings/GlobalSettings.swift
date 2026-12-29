@@ -9,29 +9,45 @@
 import Foundation
 
 /// A holder of application settings. This class may contain
-/// only validated set of setting.
-class GlobalSettings {
+/// only validated set of settings.
+public class GlobalSettings {
 
-    static let instance = GlobalSettings()
+    public static let instance = GlobalSettings()
+    public static let settingsChangedNotification = Notification.Name("AftershockSettingsDidChange")
+
+    private let accessQueue = DispatchQueue(label: "SynchronizedGlobalSettingsAccess")
 
     /// timestamp of settings in user defaults
-    var defaultsSettingTimestamp = 0
+    public var defaultsSettingTimestamp = 0
 
     /// timestamp of settings loaded from user defaults
-    var loadedSettigsTimeStamp = 0
+    public var loadedSettigsTimeStamp = 0
 
-    private var loadedSettings : InstanceSettings?
+    private var loadedSettings: InstanceSettings?
 
-    var settings: InstanceSettings? {
+    public var settings: InstanceSettings? {
         set(newSettings) {
-            loadedSettings = newSettings
-            loadedSettigsTimeStamp = 1;
+            accessQueue.sync {
+                loadedSettings = newSettings
+                loadedSettigsTimeStamp = defaultsSettingTimestamp
+            }
+            NotificationCenter.default.post(name: GlobalSettings.settingsChangedNotification, object: nil)
         }
         get {
-            if (defaultsSettingTimestamp > loadedSettigsTimeStamp) {
-                return nil;
+            return accessQueue.sync {
+                if defaultsSettingTimestamp > loadedSettigsTimeStamp {
+                    return nil
+                }
+                guard let current = loadedSettings else { return nil }
+                return InstanceSettings(current)
             }
-            return loadedSettings
+        }
+    }
+
+    public func invalidate() {
+        accessQueue.sync {
+            defaultsSettingTimestamp += 1
+            loadedSettings = nil
         }
     }
 }

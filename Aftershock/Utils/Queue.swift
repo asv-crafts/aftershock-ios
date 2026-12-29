@@ -22,8 +22,9 @@ public struct Queue<T> {
 
     public subscript(index: Int) -> T? {
         get {
-            assert(index >= 0)
-            guard index < array.count, let element = array[index]
+            guard index >= 0 else { return nil }
+            let actualIndex = head + index
+            guard actualIndex < array.count, let element = array[actualIndex]
                 else { return nil }
 
             return element
@@ -47,6 +48,11 @@ public struct Queue<T> {
         }
 
         return element
+    }
+
+    public mutating func removeAll() {
+        array.removeAll()
+        head = 0
     }
 
     public var front: T? {

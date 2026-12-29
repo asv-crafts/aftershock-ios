@@ -17,10 +17,69 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Override point for customization after application launch.
-        let dictionary = Bundle.main.infoDictionary!
-        let version = dictionary["CFBundleShortVersionString"] as! String
+        let dictionary = Bundle.main.infoDictionary
+        let version = (dictionary?["CFBundleShortVersionString"] as? String) ?? "1.0"
         Logger.instance.log(message: "AfterShock/iOS \(version)")
+
+        PollScheduler.shared.registerBackgroundTask()
+        setupRootTabBar()
         return true
+    }
+
+    private func setupRootTabBar() {
+        let mainVC: MainViewController
+        if let existing = window?.rootViewController as? MainViewController {
+            mainVC = existing
+        } else {
+            let storyboard = UIStoryboard(name: "Main", bundle: nil)
+            if let loaded = storyboard.instantiateInitialViewController() as? MainViewController {
+                mainVC = loaded
+            } else {
+                mainVC = MainViewController()
+            }
+        }
+
+        let consoleNav = UINavigationController(rootViewController: mainVC)
+        let areasNav = UINavigationController(rootViewController: AreasViewController())
+        let addressBookNav = UINavigationController(rootViewController: AddressBookViewController(mode: .manage))
+        let settingsNav = UINavigationController(rootViewController: SettingsViewController())
+
+        if #available(iOS 13.0, *) {
+            consoleNav.tabBarItem = UITabBarItem(
+                title: NSLocalizedString("Console", comment: ""),
+                image: UIImage(systemName: "terminal"),
+                tag: 0
+            )
+            areasNav.tabBarItem = UITabBarItem(
+                title: NSLocalizedString("Areas", comment: ""),
+                image: UIImage(systemName: "tray.full"),
+                tag: 1
+            )
+            addressBookNav.tabBarItem = UITabBarItem(
+                title: NSLocalizedString("Address Book", comment: ""),
+                image: UIImage(systemName: "book"),
+                tag: 2
+            )
+            settingsNav.tabBarItem = UITabBarItem(
+                title: NSLocalizedString("Settings", comment: ""),
+                image: UIImage(systemName: "gear"),
+                tag: 3
+            )
+        } else {
+            consoleNav.tabBarItem = UITabBarItem(title: NSLocalizedString("Console", comment: ""), image: nil, tag: 0)
+            areasNav.tabBarItem = UITabBarItem(title: NSLocalizedString("Areas", comment: ""), image: nil, tag: 1)
+            addressBookNav.tabBarItem = UITabBarItem(title: NSLocalizedString("Address Book", comment: ""), image: nil, tag: 2)
+            settingsNav.tabBarItem = UITabBarItem(title: NSLocalizedString("Settings", comment: ""), image: nil, tag: 3)
+        }
+
+        let tabBarController = UITabBarController()
+        tabBarController.viewControllers = [consoleNav, areasNav, addressBookNav, settingsNav]
+
+        if window == nil {
+            window = UIWindow(frame: UIScreen.main.bounds)
+        }
+        window?.rootViewController = tabBarController
+        window?.makeKeyAndVisible()
     }
 
     func applicationWillResignActive(_ application: UIApplication) {
@@ -29,8 +88,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidEnterBackground(_ application: UIApplication) {
-        // Use this method to release shared resources, save user data, invalidate timers, and store enough application state information to restore your application to its current state in case it is terminated later.
-        // If your application supports background execution, this method is called instead of applicationWillTerminate: when the user quits.
+        // Schedule iOS Background App Refresh for the next configured FidoNet poll time.
+        PollScheduler.shared.scheduleBackgroundRefreshIfNeeded()
     }
 
     func applicationWillEnterForeground(_ application: UIApplication) {
@@ -39,9 +98,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func applicationDidBecomeActive(_ application: UIApplication) {
         // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
-
-        // temporary unconditional redirecting to application settings //
-//        UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!)
 
         // Reload application settings //
         retrieveSettings()
@@ -101,14 +157,18 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     private func retrieveSettings() {
         do {
             try SettingsHelper.retrieveSettings()
-        } catch {
-            Logger.instance.log(message:
-                SettingsHelper.getErrorMessage(error:
-                    error as! SettingsHelper.SettingsError))
+            if let s = GlobalSettings.instance.settings, let primary = s.primaryAddress {
+                Logger.instance.log(message: "Ready: Node \(primary.string4D) -> Boss \(s.uplinkFtnAddress.string4D) (\(s.uplinkInetAddress):\(s.uplinkInetPort))")
+            }
+            PollScheduler.shared.refreshSchedule()
+        } catch let settingsError as SettingsHelper.SettingsError {
+            Logger.instance.log(message: SettingsHelper.getErrorMessage(error: settingsError))
             Logger.instance.log(message: NSLocalizedString(
-                "Please open settings application and enter correct values",
+                "Please open the Settings tab to configure your FidoNet node and boss node",
                 comment: ""))
-
+            PollScheduler.shared.refreshSchedule()
+        } catch {
+            Logger.instance.log(message: error.localizedDescription)
         }
     }
 }

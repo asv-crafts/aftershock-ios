@@ -10,33 +10,39 @@ import Foundation
 
 /// A holder of settings for tasks instances.
 /// It allows any task to have immutable set of settings
-/// for its lifetime. This prevents from changing settins
+/// for its lifetime. This prevents from changing settings
 /// while some task is active which in turn may cause
 /// undefined task behaviour.
-class InstanceSettings {
-    var sysopName = ""
-    var stationName = ""
-    var location = ""
-    var ftnAddresses: [FTNAddress] = []
-    var nodelistAttributes = ""
-    var uplinkFtnAddress: FTNAddress = FTNAddress()
-    var uplinkInetAddress = ""
-    var uplinkInetPort = 0
-    var uplinkPassword = ""
-    var origin = ""
-    var tearline = ""
-    var codepage = SettingsHelper.DEFAULT_CODEPAGE
-    var replaceRussianN = true
-    var newMessageHeader = ""
-    var replyHeader = ""
-    var signature = ""
-    var fontSize = SettingsHelper.DEFAULT_FONT_SIZE
-    var maxMsgNumber = SettingsHelper.DEFAULT_MAX_MESSAGES
+public class InstanceSettings {
+    public var sysopName = ""
+    public var stationName = ""
+    public var location = ""
+    public var ftnAddresses: [FTNAddress] = []
+    public var nodelistAttributes = ""
+    public var uplinkFtnAddress: FTNAddress = FTNAddress()
+    public var uplinkInetAddress = ""
+    public var uplinkInetPort = SettingsHelper.DEFAULT_BINKP_PORT
+    public var uplinkPassword = ""
+    public var packetPassword = ""
+    public var useCramMD5 = true
+    public var autoTossAfterPoll = true
+    public var connectionTimeout = SettingsHelper.DEFAULT_CONNECTION_TIMEOUT
+    public var autoPollEnabled = false
+    public var autoPollTimes: [ScheduledPollTime] = SettingsHelper.DEFAULT_AUTO_POLL_TIMES
+    public var origin = ""
+    public var tearline = ""
+    public var codepage = SettingsHelper.DEFAULT_CODEPAGE
+    public var replaceRussianN = true
+    public var newMessageHeader = ""
+    public var replyHeader = ""
+    public var signature = ""
+    public var fontSize = SettingsHelper.DEFAULT_FONT_SIZE
+    public var maxMsgNumber = SettingsHelper.DEFAULT_MAX_MESSAGES
 
-    init() {
+    public init() {
     }
 
-    init(_ otherSettings: InstanceSettings) {
+    public init(_ otherSettings: InstanceSettings) {
         sysopName = otherSettings.sysopName
         stationName = otherSettings.stationName
         location = otherSettings.location
@@ -51,6 +57,12 @@ class InstanceSettings {
         uplinkInetAddress = otherSettings.uplinkInetAddress
         uplinkInetPort = otherSettings.uplinkInetPort
         uplinkPassword = otherSettings.uplinkPassword
+        packetPassword = otherSettings.packetPassword
+        useCramMD5 = otherSettings.useCramMD5
+        autoTossAfterPoll = otherSettings.autoTossAfterPoll
+        connectionTimeout = otherSettings.connectionTimeout
+        autoPollEnabled = otherSettings.autoPollEnabled
+        autoPollTimes = otherSettings.autoPollTimes
         origin = otherSettings.origin
         tearline = otherSettings.tearline
         codepage = otherSettings.codepage
@@ -60,5 +72,25 @@ class InstanceSettings {
         signature = otherSettings.signature
         fontSize = otherSettings.fontSize
         maxMsgNumber = otherSettings.maxMsgNumber
+    }
+
+    public var primaryAddress: FTNAddress? {
+        return ftnAddresses.first
+    }
+
+    public var ftnAddressesString: String {
+        return ftnAddresses.map { $0.string4D }.joined(separator: " ")
+    }
+
+    /// Packet password used in Type 2+ .PKT headers (max 8 bytes).
+    /// Falls back to uplink session password (truncated to 8 bytes) if not explicitly set.
+    public var effectivePacketPassword: String {
+        let pwd = packetPassword.isEmpty ? uplinkPassword : packetPassword
+        return String(pwd.prefix(SettingsHelper.MAX_PACKET_PASSWORD_LENGTH))
+    }
+
+    /// Effective nodelist attributes sent in Binkp M_NUL NDL frame.
+    public var effectiveNodelistAttributes: String {
+        return nodelistAttributes.isEmpty ? SettingsHelper.DEFAULT_NODELIST_ATTRS : nodelistAttributes
     }
 }

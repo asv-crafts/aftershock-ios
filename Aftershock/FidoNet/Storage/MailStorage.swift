@@ -1,0 +1,497 @@
+//
+//  MailStorage.swift
+//  Aftershock
+//
+//  Manages FidoNet spool directories (inbound, outbound, bad, files) and persistent
+//  area/message storage with MSGID deduplication and per-area retention limits.
+//
+
+import Foundation
+
+public struct StoredMessage: Codable, Equatable {
+    public let id: String
+    public let areaTag: String
+    public let fromName: String
+    public let toName: String
+    public let fromAddress: String
+    public let toAddress: String
+    public let subject: String
+    public let date: Date
+    public let dateString: String
+    public let body: String
+    public let kludges: [String]
+    public let msgId: String?
+    public let replyId: String?
+    public var isRead: Bool
+    public var isOutbound: Bool
+    public var isSent: Bool
+    public let attributesRaw: UInt16
+
+    public init(
+        id: String = UUID().uuidString,
+        areaTag: String,
+        fromName: String,
+        toName: String,
+        fromAddress: String,
+        toAddress: String,
+        subject: String,
+        date: Date,
+        dateString: String,
+        body: String,
+        kludges: [String],
+        msgId: String?,
+        replyId: String?,
+        isRead: Bool = false,
+        isOutbound: Bool = false,
+        isSent: Bool = false,
+        attributesRaw: UInt16 = 0
+    ) {
+        self.id = id
+        self.areaTag = areaTag
+        self.fromName = fromName
+        self.toName = toName
+        self.fromAddress = fromAddress
+        self.toAddress = toAddress
+        self.subject = subject
+        self.date = date
+        self.dateString = dateString
+        self.body = body
+        self.kludges = kludges
+        self.msgId = msgId
+        self.replyId = replyId
+        self.isRead = isRead
+        self.isOutbound = isOutbound
+        self.isSent = isSent
+        self.attributesRaw = attributesRaw
+    }
+
+    public var dedupKey: String {
+        if let mid = msgId, !mid.isEmpty {
+            return "msgid:\(mid.lowercased())"
+        }
+        return "hash:\(areaTag.uppercased())|\(fromAddress)|\(fromName)|\(toName)|\(dateString)|\(subject)"
+    }
+}
+
+public struct MessageArea: Codable, Equatable {
+    public let tag: String
+    public var totalCount: Int
+    public var unreadCount: Int
+    public var lastMessageDate: Date?
+
+    public var isNetmail: Bool {
+        return tag.uppercased() == "NETMAIL"
+    }
+
+    public init(tag: String, totalCount: Int = 0, unreadCount: Int = 0, lastMessageDate: Date? = nil) {
+        self.tag = tag.uppercased()
+        self.totalCount = totalCount
+        self.unreadCount = unreadCount
+        self.lastMessageDate = lastMessageDate
+    }
+}
+
+public class MailStorage {
+
+    public static let shared = MailStorage()
+    public static let didUpdateNotification = Notification.Name("AftershockMailStorageDidUpdate")
+    public static let netmailTag = "NETMAIL"
+
+    public let rootDirectory: URL
+    public let inboundDirectory: URL
+    public let outboundDirectory: URL
+    public let badDirectory: URL
+    public let filesDirectory: URL
+    public let msgbaseDirectory: URL
+
+    private let accessQueue = DispatchQueue(label: "com.asvcorp.Aftershock.MailStorage")
+    private let fileManager = FileManager.default
+    private let encoder: JSONEncoder
+    private let decoder: JSONDecoder
+
+    public init(rootDirectory: URL? = nil) {
+        if let customRoot = rootDirectory {
+            self.rootDirectory = customRoot
+        } else {
+            let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+                ?? FileManager.default.temporaryDirectory
+            self.rootDirectory = appSupport.appendingPathComponent("Aftershock", isDirectory: true)
+        }
+
+        self.inboundDirectory = self.rootDirectory.appendingPathComponent("inbound", isDirectory: true)
+        self.outboundDirectory = self.rootDirectory.appendingPathComponent("outbound", isDirectory: true)
+        self.badDirectory = self.rootDirectory.appendingPathComponent("bad", isDirectory: true)
+        self.filesDirectory = self.rootDirectory.appendingPathComponent("files", isDirectory: true)
+        self.msgbaseDirectory = self.rootDirectory.appendingPathComponent("msgbase", isDirectory: true)
+
+        self.encoder = JSONEncoder()
+        self.encoder.dateEncodingStrategy = .iso8601
+        self.decoder = JSONDecoder()
+        self.decoder.dateDecodingStrategy = .iso8601
+
+        createDirectoriesIfNeeded()
+        ensureNetmailAreaExists()
+    }
+
+    private func createDirectoriesIfNeeded() {
+        let dirs = [rootDirectory, inboundDirectory, outboundDirectory, badDirectory, filesDirectory, msgbaseDirectory]
+        for dir in dirs {
+            try? fileManager.createDirectory(at: dir, withIntermediateDirectories: true, attributes: nil)
+        }
+    }
+
+    private func ensureNetmailAreaExists() {
+        accessQueue.sync {
+            var areas = loadAreasLocked()
+            if !areas.contains(where: { $0.tag == MailStorage.netmailTag }) {
+                areas.insert(MessageArea(tag: MailStorage.netmailTag), at: 0)
+                saveAreasLocked(areas)
+            }
+        }
+    }
+
+    // MARK: - Spool Directories (Inbound / Outbound / Bad / Files)
+
+    public func listInboundFiles() -> [URL] {
+        return listRegularFiles(in: inboundDirectory)
+    }
+
+    public func listOutboundFiles() -> [URL] {
+        return listRegularFiles(in: outboundDirectory)
+    }
+
+    public func outboundCount() -> Int {
+        return listOutboundFiles().count
+    }
+
+    public func inboundCount() -> Int {
+        return listInboundFiles().count
+    }
+
+    private func listRegularFiles(in directory: URL) -> [URL] {
+        guard let items = try? fileManager.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.isRegularFileKey],
+            options: [.skipsHiddenFiles]
+        ) else {
+            return []
+        }
+        return items.filter { url in
+            let isRegular = (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) ?? false
+            return isRegular && !url.lastPathComponent.hasSuffix(".tmp")
+        }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+    }
+
+    /// Writes an outbound packet file atomically into the outbound spool directory.
+    @discardableResult
+    public func writeOutboundFile(data: Data, filename: String) throws -> URL {
+        createDirectoriesIfNeeded()
+        let safeName = (filename as NSString).lastPathComponent
+        let destURL = outboundDirectory.appendingPathComponent(safeName)
+        try data.write(to: destURL, options: .atomic)
+        postUpdateNotification()
+        return destURL
+    }
+
+    /// Writes an inbound file atomically into the inbound spool directory (avoiding collisions).
+    @discardableResult
+    public func saveInboundFile(data: Data, filename: String) throws -> URL {
+        createDirectoriesIfNeeded()
+        let safeName = sanitizeFilename(filename)
+        let destURL = uniqueFileURL(in: inboundDirectory, preferredName: safeName)
+        try data.write(to: destURL, options: .atomic)
+        postUpdateNotification()
+        return destURL
+    }
+
+    /// Moves a temporary received file into the inbound directory.
+    @discardableResult
+    public func moveIntoInbound(from tempURL: URL, filename: String) throws -> URL {
+        createDirectoriesIfNeeded()
+        let safeName = sanitizeFilename(filename)
+        let destURL = uniqueFileURL(in: inboundDirectory, preferredName: safeName)
+        try fileManager.moveItem(at: tempURL, to: destURL)
+        postUpdateNotification()
+        return destURL
+    }
+
+    public func removeOutboundFile(at url: URL) {
+        try? fileManager.removeItem(at: url)
+        postUpdateNotification()
+    }
+
+    public func moveToBad(from url: URL) {
+        createDirectoriesIfNeeded()
+        let dest = uniqueFileURL(in: badDirectory, preferredName: url.lastPathComponent)
+        do {
+            try fileManager.moveItem(at: url, to: dest)
+        } catch {
+            try? fileManager.removeItem(at: url)
+        }
+    }
+
+    public func moveToFiles(from url: URL) {
+        createDirectoriesIfNeeded()
+        let dest = uniqueFileURL(in: filesDirectory, preferredName: url.lastPathComponent)
+        do {
+            try fileManager.moveItem(at: url, to: dest)
+        } catch {
+            try? fileManager.removeItem(at: url)
+        }
+    }
+
+    public func temporaryInboundURL(for filename: String) -> URL {
+        createDirectoriesIfNeeded()
+        let safe = sanitizeFilename(filename)
+        return inboundDirectory.appendingPathComponent("\(safe).\(UUID().uuidString.prefix(8)).tmp")
+    }
+
+    private func sanitizeFilename(_ name: String) -> String {
+        let base = (name as NSString).lastPathComponent
+        let cleaned = base.replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "\\", with: "_")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return cleaned.isEmpty ? "unnamed.pkt" : cleaned
+    }
+
+    private func uniqueFileURL(in directory: URL, preferredName: String) -> URL {
+        var candidate = directory.appendingPathComponent(preferredName)
+        if !fileManager.fileExists(atPath: candidate.path) {
+            return candidate
+        }
+        let stem = (preferredName as NSString).deletingPathExtension
+        let ext = (preferredName as NSString).pathExtension
+        var counter = 1
+        while fileManager.fileExists(atPath: candidate.path) {
+            let newName = ext.isEmpty ? "\(stem)_\(counter)" : "\(stem)_\(counter).\(ext)"
+            candidate = directory.appendingPathComponent(newName)
+            counter += 1
+        }
+        return candidate
+    }
+
+    // MARK: - Areas & Messages
+
+    public func getAreas() -> [MessageArea] {
+        return accessQueue.sync {
+            let areas = loadAreasLocked()
+            return sortAreas(areas)
+        }
+    }
+
+    @discardableResult
+    public func ensureAreaExists(tag: String) -> MessageArea {
+        let normalized = tag.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let finalTag = normalized.isEmpty ? MailStorage.netmailTag : normalized
+        let area: MessageArea = accessQueue.sync {
+            var areas = loadAreasLocked()
+            if let existing = areas.first(where: { $0.tag == finalTag }) {
+                return existing
+            }
+            let created = MessageArea(tag: finalTag)
+            areas.append(created)
+            saveAreasLocked(areas)
+            return created
+        }
+        postUpdateNotification()
+        return area
+    }
+
+    public func getMessages(inArea tag: String) -> [StoredMessage] {
+        let normalized = tag.uppercased()
+        return accessQueue.sync {
+            return loadMessagesLocked(forArea: normalized)
+        }
+    }
+
+    /// Inserts messages into an area with deduplication and max-messages pruning.
+    /// Returns the number of newly inserted (non-duplicate) messages.
+    @discardableResult
+    public func addMessages(_ newMessages: [StoredMessage], maxMessagesPerArea: Int = SettingsHelper.DEFAULT_MAX_MESSAGES) -> Int {
+        guard !newMessages.isEmpty else { return 0 }
+
+        var insertedTotal = 0
+        accessQueue.sync {
+            var areas = loadAreasLocked()
+            let grouped = Dictionary(grouping: newMessages, by: { $0.areaTag.uppercased() })
+
+            for (areaTag, incoming) in grouped {
+                var existing = loadMessagesLocked(forArea: areaTag)
+                var seenKeys = Set(existing.map { $0.dedupKey })
+
+                var addedInArea = 0
+                for msg in incoming {
+                    let key = msg.dedupKey
+                    if !seenKeys.contains(key) {
+                        seenKeys.insert(key)
+                        existing.append(msg)
+                        addedInArea += 1
+                    }
+                }
+
+                if addedInArea > 0 {
+                    existing.sort { $0.date < $1.date }
+                    if maxMessagesPerArea > 0 && existing.count > maxMessagesPerArea {
+                        existing = Array(existing.suffix(maxMessagesPerArea))
+                    }
+                    saveMessagesLocked(existing, forArea: areaTag)
+                    insertedTotal += addedInArea
+                }
+
+                updateAreaMetadata(&areas, tag: areaTag, messages: existing)
+            }
+
+            saveAreasLocked(areas)
+        }
+
+        if insertedTotal > 0 {
+            postUpdateNotification()
+        }
+        return insertedTotal
+    }
+
+    public func markMessageRead(id: String, inArea tag: String) {
+        let normalized = tag.uppercased()
+        var changed = false
+        accessQueue.sync {
+            var messages = loadMessagesLocked(forArea: normalized)
+            if let idx = messages.firstIndex(where: { $0.id == id }), !messages[idx].isRead {
+                messages[idx].isRead = true
+                saveMessagesLocked(messages, forArea: normalized)
+                var areas = loadAreasLocked()
+                updateAreaMetadata(&areas, tag: normalized, messages: messages)
+                saveAreasLocked(areas)
+                changed = true
+            }
+        }
+        if changed {
+            postUpdateNotification()
+        }
+    }
+
+    public func markAllRead(inArea tag: String) {
+        let normalized = tag.uppercased()
+        accessQueue.sync {
+            var messages = loadMessagesLocked(forArea: normalized)
+            for idx in messages.indices {
+                messages[idx].isRead = true
+            }
+            saveMessagesLocked(messages, forArea: normalized)
+            var areas = loadAreasLocked()
+            updateAreaMetadata(&areas, tag: normalized, messages: messages)
+            saveAreasLocked(areas)
+        }
+        postUpdateNotification()
+    }
+
+    public func markOutboundMessagesSent() {
+        accessQueue.sync {
+            let areas = loadAreasLocked()
+            for area in areas {
+                var messages = loadMessagesLocked(forArea: area.tag)
+                var modified = false
+                for idx in messages.indices where messages[idx].isOutbound && !messages[idx].isSent {
+                    messages[idx].isSent = true
+                    modified = true
+                }
+                if modified {
+                    saveMessagesLocked(messages, forArea: area.tag)
+                }
+            }
+        }
+        postUpdateNotification()
+    }
+
+    public func deleteMessage(id: String, inArea tag: String) {
+        let normalized = tag.uppercased()
+        accessQueue.sync {
+            var messages = loadMessagesLocked(forArea: normalized)
+            messages.removeAll { $0.id == id }
+            saveMessagesLocked(messages, forArea: normalized)
+            var areas = loadAreasLocked()
+            updateAreaMetadata(&areas, tag: normalized, messages: messages)
+            saveAreasLocked(areas)
+        }
+        postUpdateNotification()
+    }
+
+    public func deleteArea(tag: String) {
+        let normalized = tag.uppercased()
+        guard normalized != MailStorage.netmailTag else { return }
+        accessQueue.sync {
+            var areas = loadAreasLocked()
+            areas.removeAll { $0.tag == normalized }
+            saveAreasLocked(areas)
+            try? fileManager.removeItem(at: messagesFileURL(forArea: normalized))
+        }
+        postUpdateNotification()
+    }
+
+    // MARK: - Persistence Helpers
+
+    private var areasFileURL: URL {
+        return msgbaseDirectory.appendingPathComponent("areas.json")
+    }
+
+    private func messagesFileURL(forArea tag: String) -> URL {
+        let hash = FidoCrypto.encodeHex(FidoCrypto.md5(Data(tag.uppercased().utf8)))
+        return msgbaseDirectory.appendingPathComponent("area_\(hash).json")
+    }
+
+    private func loadAreasLocked() -> [MessageArea] {
+        guard let data = try? Data(contentsOf: areasFileURL),
+              let areas = try? decoder.decode([MessageArea].self, from: data) else {
+            return [MessageArea(tag: MailStorage.netmailTag)]
+        }
+        return areas
+    }
+
+    private func saveAreasLocked(_ areas: [MessageArea]) {
+        if let data = try? encoder.encode(sortAreas(areas)) {
+            try? data.write(to: areasFileURL, options: .atomic)
+        }
+    }
+
+    private func loadMessagesLocked(forArea tag: String) -> [StoredMessage] {
+        let url = messagesFileURL(forArea: tag)
+        guard let data = try? Data(contentsOf: url),
+              let messages = try? decoder.decode([StoredMessage].self, from: data) else {
+            return []
+        }
+        return messages
+    }
+
+    private func saveMessagesLocked(_ messages: [StoredMessage], forArea tag: String) {
+        let url = messagesFileURL(forArea: tag)
+        if let data = try? encoder.encode(messages) {
+            try? data.write(to: url, options: .atomic)
+        }
+    }
+
+    private func updateAreaMetadata(_ areas: inout [MessageArea], tag: String, messages: [StoredMessage]) {
+        let unread = messages.filter { !$0.isRead }.count
+        let lastDate = messages.last?.date
+        if let idx = areas.firstIndex(where: { $0.tag == tag }) {
+            areas[idx].totalCount = messages.count
+            areas[idx].unreadCount = unread
+            areas[idx].lastMessageDate = lastDate
+        } else {
+            areas.append(MessageArea(tag: tag, totalCount: messages.count, unreadCount: unread, lastMessageDate: lastDate))
+        }
+    }
+
+    private func sortAreas(_ areas: [MessageArea]) -> [MessageArea] {
+        return areas.sorted { lhs, rhs in
+            if lhs.isNetmail != rhs.isNetmail {
+                return lhs.isNetmail
+            }
+            return lhs.tag < rhs.tag
+        }
+    }
+
+    private func postUpdateNotification() {
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: MailStorage.didUpdateNotification, object: nil)
+        }
+    }
+}
