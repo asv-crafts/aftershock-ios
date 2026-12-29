@@ -778,12 +778,12 @@ public struct FidoPacket {
         return b0 | (b1 << 8)
     }
 
-    private static func appendUInt16LE(_ data: inout Data, _ value: UInt16) {
+    private func appendUInt16LE(_ data: inout Data, _ value: UInt16) {
         data.append(UInt8(value & 0xFF))
         data.append(UInt8((value >> 8) & 0xFF))
     }
 
-    private static func appendUInt32LE(_ data: inout Data, _ value: UInt32) {
+    private func appendUInt32LE(_ data: inout Data, _ value: UInt32) {
         data.append(UInt8(value & 0xFF))
         data.append(UInt8((value >> 8) & 0xFF))
         data.append(UInt8((value >> 16) & 0xFF))
